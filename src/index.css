@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/*
+ * BST Field Diagnostic — Overridable CSS Theme Tokens
+ * Copy into Lovable.dev and override any --bst-* variable to match your site palette.
+ */
+:root {
+  --bst-bg: #f6f8f6;
+  --bst-surface: #ffffff;
+  --bst-surface-muted: #ebf0ec;
+  --bst-border: #d7e0d9;
+  --bst-ink: #101813;
+  --bst-ink-muted: #46554b;
+  --bst-viewfinder: #0b110e;
+  --bst-accent: #196b32;
+  --bst-accent-hover: #145728;
+  --bst-accent-fg: #ffffff;
+  --bst-healthy: #15803d;
+  --bst-warn: #b45309;
+  --bst-critical: #be123c;
+
+  --bst-font-display: "Fraunces", Georgia, serif;
+  --bst-font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --bst-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bst-bg);
+    color: var(--bst-ink);
+    font-family: var(--bst-font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  .font-display {
+    font-family: var(--bst-font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--bst-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean print layout for laser-etched aluminum style Test QR Plates */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #bst-print-qr-sheet,
+  #bst-print-qr-sheet * {
+    visibility: visible;
+  }
+  #bst-print-qr-sheet {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    padding: 16px;
+    overflow: visible;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

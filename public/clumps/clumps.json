@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "1.0",
+  "organization": "Bamboo Synergy Technologies",
+  "imageBasePath": "/clumps/images",
+  "clumps": [
+    {
+      "clumpId": "BST-001",
+      "qrAliases": ["https://bst.app/c/BST-001", "BST-001"],
+      "outgrowerPartner": "Maria Elena Santos",
+      "farmLocation": "Zone A · North Ridge Plot 14",
+      "coordinates": "14.2184° N, 121.4820° E",
+      "speciesCommon": "Giant Timber Bamboo (Petung)",
+      "speciesScientific": "Dendrocalamus asper",
+      "growthHabit": "Clumping",
+      "plantedDate": "2021-06-15",
+      "lastPhoto": {
+        "url": "/clumps/images/BST-001.jpg",
+        "capturedAt": "2026-11-12T08:40:00Z",
+        "notes": "Strong white nodal rings, vigorous post-monsoon shooting."
+      },
+      "harvestInfo": {
+        "status": "Ready",
+        "matureCulms": 28,
+        "harvestableCulms": 9,
+        "lastHarvestDate": "2025-11-28",
+        "lastHarvestCulms": 7,
+        "nextHarvestWindow": "Dec 2026 – Feb 2027",
+        "notes": "9 four-year-old outer culms marked with chalk for selective structural timber harvest."
+      },
+      "problemHistory": [
+        {
+          "id": "prob-001-a",
+          "date": "2026-04-18",
+          "title": "Mild Dry-Season Leaf Rolling",
+          "severity": "low",
+          "status": "Resolved",
+          "summary": "Outer canopy leaves rolled midday during a 3-week dry spell.",
+          "actionTaken": "Applied 10 cm dried bamboo leaf mulch ring and deep irrigation twice weekly."
+        }
+      ]
+    },
+    {
+      "clumpId": "BST-002",
+      "qrAliases": ["https://bst.app/c/BST-002", "BST-002"],
+      "outgrowerPartner": "Carlos Mendoza",
+      "farmLocation": "Zone B · Riverbend Terrace 07",
+      "coordinates": "14.2109° N, 121.4912° E",
+      "speciesCommon": "Thorny Bamboo (Kawayan Tinik)",
+      "speciesScientific": "Bambusa blumeana",
+      "growthHabit": "Clumping",
+      "plantedDate": "2022-03-10",
+      "lastPhoto": {
+        "url": "/clumps/images/BST-002.jpg",
+        "capturedAt": "2026-11-20T10:15:00Z",
+        "notes": "Yellow stippling spotted on lower shaded foliage; culms remain firm and green."
+      },
+      "harvestInfo": {
+        "status": "Monitoring",
+        "matureCulms": 19,
+        "harvestableCulms": 4,
+        "lastHarvestDate": "2026-01-19",
+        "lastHarvestCulms": 5,
+        "nextHarvestWindow": "Jan 2027 (pending pest clearance)",
+        "notes": "Delay selective thinning until mite pressure drops below 10% leaf area."
+      },
+      "problemHistory": [
+        {
+          "id": "prob-002-a",
+          "date": "2026-11-20",
+          "title": "Bamboo Mite Stippling (Stigmaeopsis sp.)",
+          "severity": "moderate",
+          "status": "Monitoring",
+          "summary": "Fine pale stippling and silken nests underneath lower-canopy leaves on the east side.",
+          "actionTaken": "First horticultural neem oil + potassium soap spray applied Nov 21; 14-day follow-up inspection required."
+        },
+        {
+          "id": "prob-002-b",
+          "date": "2025-09-04",
+          "title": "Lower Thorny Branch Congestion",
+          "severity": "low",
+          "status": "Resolved",
+          "summary": "Dense lower thorny branches blocked airflow into the clump center.",
+          "actionTaken": "Pruned basal branches up to 1.5 m height to improve ventilation and access."
+        }
+      ]
+    },
+    {
+      "clumpId": "BST-003",
+      "qrAliases": ["https://bst.app/c/BST-003", "BST-003"],
+      "outgrowerPartner": "Siti Rahmawati",
+      "farmLocation": "Zone C · Lower Valley Plot 03",
+      "coordinates": "14.1987° N, 121.4744° E",
+      "speciesCommon": "String Bamboo (Tali)",
+      "speciesScientific": "Gigantochloa apus",
+      "growthHabit": "Clumping",
+      "plantedDate": "2020-11-22",
+      "lastPhoto": {
+        "url": "/clumps/images/BST-003.jpg",
+        "capturedAt": "2026-11-29T07:50:00Z",
+        "notes": "Standing water at clump base; two basal culms yellowing with dark fungal spots near lower nodes."
+      },
+      "harvestInfo": {
+        "status": "Resting",
+        "matureCulms": 22,
+        "harvestableCulms": 0,
+        "lastHarvestDate": "2025-12-08",
+        "lastHarvestCulms": 8,
+        "nextHarvestWindow": "Hold until drainage & rot resolved",
+        "notes": "Commercial harvest paused. Remove compromised culms first and restore root-zone drainage."
+      },
+      "problemHistory": [
+        {
+          "id": "prob-003-a",
+          "date": "2026-11-29",
+          "title": "Basal Culm Rot & Root-Zone Waterlogging",
+          "severity": "high",
+          "status": "Open",
+          "summary": "Two 2-year culms turning brownish-yellow with dark wet lesions near nodes 1–3 after heavy rain pooling.",
+          "actionTaken": "Flagged for urgent basal removal, tool sterilization, and 30 cm perimeter drainage trench."
+        },
+        {
+          "id": "prob-003-b",
+          "date": "2026-06-11",
+          "title": "Nitrogen Chlorosis on New Shoots",
+          "severity": "moderate",
+          "status": "Resolved",
+          "summary": "Pale yellow-green foliage on emergent shoots after heavy runoff.",
+          "actionTaken": "Side-dressed with aged manure compost and organic NPK."
+        }
+      ]
+    },
+    {
+      "clumpId": "BST-004",
+      "qrAliases": ["https://bst.app/c/BST-004", "BST-004"],
+      "outgrowerPartner": "Juan Pablo Reyes",
+      "farmLocation": "Zone D · Upper Slope Plot 21",
+      "coordinates": "14.2291° N, 121.4695° E",
+      "speciesCommon": "Colombian Timber Bamboo",
+      "speciesScientific": "Guadua angustifolia",
+      "growthHabit": "Clumping",
+      "plantedDate": "2025-05-18",
+      "lastPhoto": {
+        "url": "/clumps/images/BST-004.jpg",
+        "capturedAt": "2026-11-15T09:10:00Z",
+        "notes": "Healthy 18-month establishment, clean tan culm sheaths, fresh dark compost mulch ring."
+      },
+      "harvestInfo": {
+        "status": "Establishing",
+        "matureCulms": 9,
+        "harvestableCulms": 0,
+        "lastHarvestDate": null,
+        "lastHarvestCulms": 0,
+        "nextHarvestWindow": "Est. Q2 2028 (Year 3–4)",
+        "notes": "Do not harvest structural culms yet; retain full foliage to maximize rhizome expansion."
+      },
+      "problemHistory": []
+    }
+  ]
+}

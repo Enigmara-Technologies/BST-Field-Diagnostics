@@ -1,0 +1,6 @@
+{
+  "name": "BST Field Diagnostic",
+  "description": "Smartphone-first live plant & bamboo field diagnostics, QR aluminum-plate clump lookup, and care recommendations for Bamboo Synergy Technologies.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
