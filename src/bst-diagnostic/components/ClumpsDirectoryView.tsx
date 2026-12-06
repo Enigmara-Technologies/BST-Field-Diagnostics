@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Printer, Search, Sprout, Video } from "lucide-react";
-import { ClumpRecord, HarvestStatus } from "../types";
+import { getStrings } from "../i18n";
+import { AppLanguage, ClumpRecord, HarvestStatus } from "../types";
 import { ClumpDossierCard } from "./ClumpDossierCard";
 
 interface ClumpsDirectoryViewProps {
   clumps: ClumpRecord[];
   loading: boolean;
+  language: AppLanguage;
   onInspectLive: (clump: ClumpRecord) => void;
   onLoadPhotoIntoScanner: (photoUrl: string, clump: ClumpRecord) => void;
   onOpenPrintModal: () => void;
@@ -14,10 +16,12 @@ interface ClumpsDirectoryViewProps {
 export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
   clumps,
   loading,
+  language,
   onInspectLive,
   onLoadPhotoIntoScanner,
   onOpenPrintModal,
 }) => {
+  const t = getStrings(language);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | HarvestStatus>("All");
   const [selectedId, setSelectedId] = useState<string | null>(clumps[0]?.clumpId || null);
@@ -42,18 +46,23 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
   const selectedClump =
     filtered.find((c) => c.clumpId === selectedId) || filtered[0] || null;
 
+  const filterLabels: Record<"All" | HarvestStatus, string> = {
+    All: t.filterAll,
+    Ready: t.filterReady,
+    Monitoring: t.filterMonitoring,
+    Resting: t.filterResting,
+    Establishing: t.filterEstablishing,
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 pb-24 lg:pb-8 space-y-5">
       {/* Top heading & Test QR Plates button */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold text-[var(--bst-ink)]">
-            Outgrower Clump Registry
+            {t.registryTitle}
           </h1>
-          <p className="text-sm text-[var(--bst-ink-muted)] mt-1">
-            Loaded from <span className="font-mono-tabular">public/clumps/clumps.json</span> and matched photos in{" "}
-            <span className="font-mono-tabular">public/clumps/images/</span>.
-          </p>
+          <p className="text-sm text-[var(--bst-ink-muted)] mt-1">{t.registrySubtitle}</p>
         </div>
 
         <button
@@ -62,7 +71,7 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
           className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--bst-accent)] hover:bg-[var(--bst-accent-hover)] text-[var(--bst-accent-fg)] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Printer className="w-4 h-4 shrink-0" />
-          Print Test QR Plates
+          {t.printTestQrPlates}
         </button>
       </div>
 
@@ -74,7 +83,7 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by clump ID, outgrower partner, species, or zone..."
+            placeholder={t.searchClumpsPlaceholder}
             className="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink)] placeholder:text-[var(--bst-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--bst-accent)]"
           />
         </div>
@@ -91,7 +100,7 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
                   : "text-[var(--bst-ink-muted)] hover:text-[var(--bst-ink)]"
               }`}
             >
-              {tab}
+              {filterLabels[tab]}
             </button>
           ))}
         </div>
@@ -99,15 +108,13 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
 
       {loading ? (
         <div className="py-12 text-center text-sm text-[var(--bst-ink-muted)]">
-          Loading clump records...
+          {t.loadingClumps}
         </div>
       ) : filtered.length === 0 ? (
         <div className="py-12 text-center space-y-2 border border-[var(--bst-border)] rounded-2xl bg-[var(--bst-surface)]">
           <Sprout className="w-7 h-7 mx-auto text-[var(--bst-ink-muted)]" />
-          <p className="text-sm font-medium text-[var(--bst-ink)]">No matching clumps found</p>
-          <p className="text-xs text-[var(--bst-ink-muted)]">
-            Try clearing your search filter or adding entries to public/clumps/clumps.json.
-          </p>
+          <p className="text-sm font-medium text-[var(--bst-ink)]">{t.noMatchingClumps}</p>
+          <p className="text-xs text-[var(--bst-ink-muted)]">{t.noMatchingClumpsHint}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -122,9 +129,7 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
                   type="button"
                   onClick={() => setSelectedId(clump.clumpId)}
                   className={`w-full p-4 text-left flex items-center gap-3.5 transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-[var(--bst-surface-muted)]"
-                      : "hover:bg-[var(--bst-bg)]"
+                    isSelected ? "bg-[var(--bst-surface-muted)]" : "hover:bg-[var(--bst-bg)]"
                   }`}
                 >
                   <div className="w-16 h-16 rounded-xl overflow-hidden bg-[var(--bst-surface-muted)] border border-[var(--bst-border)] shrink-0">
@@ -148,7 +153,7 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
                         {clump.clumpId}
                       </span>
                       <span className="text-xs font-mono-tabular text-[var(--bst-ink-muted)]">
-                        {clump.harvestInfo.harvestableCulms} ready
+                        {clump.harvestInfo.harvestableCulms} {t.readyCulmsSuffix}
                       </span>
                     </div>
                     <div className="text-sm font-semibold text-[var(--bst-ink)] truncate">
@@ -160,10 +165,10 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
                     <div className="text-[11px] font-medium pt-0.5">
                       {openIssues > 0 ? (
                         <span className="text-[var(--bst-warn)]">
-                          ▲ {openIssues} active issue{openIssues > 1 ? "s" : ""}
+                          ▲ {openIssues} {openIssues > 1 ? t.issuePlural : t.issueSingular}
                         </span>
                       ) : (
-                        <span className="text-[var(--bst-healthy)]">● Healthy</span>
+                        <span className="text-[var(--bst-healthy)]">{t.healthHealthy}</span>
                       )}
                     </div>
                   </div>
@@ -177,34 +182,31 @@ export const ClumpsDirectoryView: React.FC<ClumpsDirectoryViewProps> = ({
             {selectedClump ? (
               <ClumpDossierCard
                 clump={selectedClump}
+                language={language}
                 onInspectLive={onInspectLive}
                 onLoadPhotoIntoScanner={onLoadPhotoIntoScanner}
               />
             ) : (
               <div className="py-10 text-center text-sm text-[var(--bst-ink-muted)]">
-                Select a clump to inspect its record.
+                {t.selectClumpPrompt}
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* Quick shortcut footer note */}
-      <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--bst-ink-muted)]">
-        <span>
-          Ready for Lovable.dev: pass a custom Supabase <span className="font-mono-tabular">clumpProvider</span> prop to replace the local JSON adapter.
-        </span>
-        {selectedClump && (
+      {selectedClump && (
+        <div className="pt-2 flex justify-end text-xs">
           <button
             type="button"
             onClick={() => onInspectLive(selectedClump)}
             className="inline-flex items-center gap-1.5 font-semibold text-[var(--bst-accent)] hover:underline whitespace-nowrap cursor-pointer"
           >
             <Video className="w-3.5 h-3.5" />
-            Launch Live Check on {selectedClump.clumpId}
+            {t.launchLiveCheckPrefix} {selectedClump.clumpId}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

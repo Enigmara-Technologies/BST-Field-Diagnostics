@@ -14,7 +14,9 @@ export type HarvestStatus = "Ready" | "Monitoring" | "Establishing" | "Resting";
 
 export type LiveModelMode = "fast" | "extended";
 
-export type VoiceName = "Zephyr" | "Kore" | "Puck" | "Charon" | "Fenrir";
+export type AppLanguage = "en" | "fil";
+
+export type VoiceName = "Kore";
 
 export type VideoSource = "camera" | "photo" | "screen" | "off";
 

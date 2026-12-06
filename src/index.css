@@ -53,6 +53,22 @@
   padding-top: env(safe-area-inset-top);
 }
 
+@keyframes bst-mode-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(25, 107, 50, 0.42), 0 2px 10px rgba(0, 0, 0, 0.16);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.28), 0 4px 16px rgba(25, 107, 50, 0.28);
+    transform: scale(1.02);
+  }
+}
+
+.bst-mode-active-pulse {
+  animation: bst-mode-pulse 2.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

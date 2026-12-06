@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { BookmarkCheck, BookmarkPlus, Check, Send } from "lucide-react";
-import { HealthStatus, LiveMode, PlantDiagnosis, TranscriptEntry } from "../types";
+import { getLocalizedHealthMeta, getStrings } from "../i18n";
+import { AppLanguage, HealthStatus, LiveMode, PlantDiagnosis, TranscriptEntry } from "../types";
 
 interface DiagnosisPanelProps {
   diagnosis: PlantDiagnosis | null;
   transcript: TranscriptEntry[];
   liveMode: LiveMode;
+  language: AppLanguage;
   isConnected: boolean;
   isAiThinking: boolean;
   isSaved: boolean;
@@ -15,33 +17,21 @@ interface DiagnosisPanelProps {
   onSendFollowUp: (text: string) => void;
 }
 
-export function getHealthStatusMeta(status: HealthStatus): {
+export function getHealthStatusMeta(
+  status: HealthStatus,
+  language: AppLanguage = "en"
+): {
   label: string;
   colorClass: string;
 } {
-  switch (status) {
-    case "critical":
-      return {
-        label: "✖ Problem Detected",
-        colorClass: "text-[var(--bst-critical)]",
-      };
-    case "needs_attention":
-      return {
-        label: "▲ Needs Attention",
-        colorClass: "text-[var(--bst-warn)]",
-      };
-    default:
-      return {
-        label: "● Healthy",
-        colorClass: "text-[var(--bst-healthy)]",
-      };
-  }
+  return getLocalizedHealthMeta(status, language);
 }
 
 export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
   diagnosis,
   transcript,
   liveMode,
+  language,
   isConnected,
   isAiThinking,
   isSaved,
@@ -50,6 +40,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
   onSaveDiagnosis,
   onSendFollowUp,
 }) => {
+  const t = getStrings(language);
   const [followUpText, setFollowUpText] = useState("");
   const [plotNote, setPlotNote] = useState("");
   const [activeSubTab, setActiveSubTab] = useState<"diagnosis" | "transcript">("diagnosis");
@@ -82,7 +73,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                 : "text-[var(--bst-ink-muted)] hover:text-[var(--bst-ink)]"
             }`}
           >
-            Diagnosis & Actions
+            {t.tabDiagnosis}
           </button>
           <button
             type="button"
@@ -95,13 +86,13 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                 : "text-[var(--bst-ink-muted)] hover:text-[var(--bst-ink)]"
             }`}
           >
-            Live Transcript ({transcript.length})
+            {t.tabTranscript} ({transcript.length})
           </button>
         </div>
 
         {isAiThinking && (
           <span className="text-xs font-medium text-[var(--bst-accent)] whitespace-nowrap">
-            Reasoning...
+            {t.reasoningStatus}
           </span>
         )}
       </div>
@@ -115,7 +106,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-2 text-[var(--bst-ink-muted)]">
-                    <span>{diagnosis.mode === "bamboo" ? "Bamboo Field Check" : "Plant Scan"}</span>
+                    <span>{diagnosis.mode === "bamboo" ? t.bambooFieldCheck : t.plantScan}</span>
                     {diagnosis.growthHabit && diagnosis.growthHabit !== "Not Applicable" && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -131,16 +122,18 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                     {diagnosis.confidence && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>{diagnosis.confidence} confidence</span>
+                        <span>
+                          {diagnosis.confidence} {t.confidenceSuffix}
+                        </span>
                       </>
                     )}
                   </div>
                   <span
                     className={`font-semibold whitespace-nowrap ${
-                      getHealthStatusMeta(diagnosis.healthStatus).colorClass
+                      getHealthStatusMeta(diagnosis.healthStatus, language).colorClass
                     }`}
                   >
-                    {getHealthStatusMeta(diagnosis.healthStatus).label}
+                    {getHealthStatusMeta(diagnosis.healthStatus, language).label}
                   </span>
                 </div>
 
@@ -161,14 +154,14 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
 
                 {diagnosis.seasonalNote && (
                   <p className="text-xs text-[var(--bst-ink-muted)] leading-relaxed pt-1">
-                    <span className="font-medium text-[var(--bst-ink)]">Seasonal context:</span>{" "}
+                    <span className="font-medium text-[var(--bst-ink)]">{t.seasonalContext}</span>{" "}
                     {diagnosis.seasonalNote}
                   </p>
                 )}
 
                 {diagnosis.inspectedParts && diagnosis.inspectedParts.length > 0 && (
                   <p className="text-xs text-[var(--bst-ink-muted)] pt-0.5">
-                    Inspected: {diagnosis.inspectedParts.join(" · ")}
+                    {t.inspectedPrefix} {diagnosis.inspectedParts.join(" · ")}
                   </p>
                 )}
               </div>
@@ -178,20 +171,20 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                 <div className="pt-4 border-t border-[var(--bst-border)] space-y-2.5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-[var(--bst-ink)]">
-                      Detected Problems
+                      {t.detectedProblems}
                     </h3>
                     <span className="text-xs font-mono-tabular text-[var(--bst-ink-muted)]">
-                      {diagnosis.problems.length} found
+                      {diagnosis.problems.length} {t.foundSuffix}
                     </span>
                   </div>
                   <div className="divide-y divide-[var(--bst-border)]">
                     {diagnosis.problems.map((prob, index) => {
                       const sevLabel =
                         prob.severity === "high"
-                          ? "✖ High"
+                          ? t.severityHigh
                           : prob.severity === "moderate"
-                            ? "▲ Moderate"
-                            : "● Low";
+                            ? t.severityModerate
+                            : t.severityLow;
                       const sevColor =
                         prob.severity === "high"
                           ? "text-[var(--bst-critical)]"
@@ -225,7 +218,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
               {diagnosis.recommendedActions.length > 0 && (
                 <div className="pt-4 border-t border-[var(--bst-border)] space-y-2.5">
                   <h3 className="text-sm font-semibold text-[var(--bst-ink)]">
-                    Recommended Actions
+                    {t.recommendedActions}
                   </h3>
                   <ul className="space-y-1.5">
                     {diagnosis.recommendedActions.map((item) => (
@@ -271,11 +264,13 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                   diagnosis.careOverview.light ||
                   diagnosis.careOverview.soilAndNutrients) && (
                   <div className="pt-4 border-t border-[var(--bst-border)] space-y-2.5">
-                    <h3 className="text-sm font-semibold text-[var(--bst-ink)]">Care Guidance</h3>
+                    <h3 className="text-sm font-semibold text-[var(--bst-ink)]">
+                      {t.careGuidance}
+                    </h3>
                     <dl className="space-y-2 text-xs">
                       {diagnosis.careOverview.watering && (
                         <div>
-                          <dt className="font-medium text-[var(--bst-ink)]">Water & Drainage</dt>
+                          <dt className="font-medium text-[var(--bst-ink)]">{t.waterDrainage}</dt>
                           <dd className="text-[var(--bst-ink-muted)] leading-relaxed mt-0.5">
                             {diagnosis.careOverview.watering}
                           </dd>
@@ -283,7 +278,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                       )}
                       {diagnosis.careOverview.light && (
                         <div>
-                          <dt className="font-medium text-[var(--bst-ink)]">Light & Canopy</dt>
+                          <dt className="font-medium text-[var(--bst-ink)]">{t.lightCanopy}</dt>
                           <dd className="text-[var(--bst-ink-muted)] leading-relaxed mt-0.5">
                             {diagnosis.careOverview.light}
                           </dd>
@@ -291,7 +286,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                       )}
                       {diagnosis.careOverview.soilAndNutrients && (
                         <div>
-                          <dt className="font-medium text-[var(--bst-ink)]">Soil & Nutrients</dt>
+                          <dt className="font-medium text-[var(--bst-ink)]">{t.soilNutrients}</dt>
                           <dd className="text-[var(--bst-ink-muted)] leading-relaxed mt-0.5">
                             {diagnosis.careOverview.soilAndNutrients}
                           </dd>
@@ -308,7 +303,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                     type="text"
                     value={plotNote}
                     onChange={(e) => setPlotNote(e.target.value)}
-                    placeholder="Optional field plot or location note..."
+                    placeholder={t.plotNotePlaceholder}
                     className="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink)] placeholder:text-[var(--bst-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--bst-accent)]"
                   />
                 )}
@@ -326,15 +321,15 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                     <>
                       <BookmarkCheck className="w-4 h-4 shrink-0" />
                       {activeClumpId
-                        ? `Saved to ${activeClumpId} & Field Log`
-                        : "Saved to Field Log"}
+                        ? `${t.savedToClumpPrefix} ${activeClumpId}`
+                        : t.savedToFieldLog}
                     </>
                   ) : (
                     <>
                       <BookmarkPlus className="w-4 h-4 shrink-0" />
                       {activeClumpId
-                        ? `Save Inspection to ${activeClumpId}`
-                        : "Save to Field Log"}
+                        ? `${t.saveInspectionToPrefix} ${activeClumpId}`
+                        : t.saveToFieldLog}
                     </>
                   )}
                 </button>
@@ -343,14 +338,10 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
           ) : (
             <div className="py-8 space-y-3 text-center">
               <p className="font-display text-lg font-medium text-[var(--bst-ink)]">
-                {liveMode === "bamboo"
-                  ? "Ready for Bamboo Field Inspection"
-                  : "Ready to Spot Plants Automatically"}
+                {liveMode === "bamboo" ? t.emptyBambooTitle : t.emptyPlantsTitle}
               </p>
               <p className="text-sm text-[var(--bst-ink-muted)] max-w-sm mx-auto leading-relaxed">
-                {liveMode === "bamboo"
-                  ? "Start a live scan and aim your camera across culms, nodes, shoots, or leaves. Speak naturally or tap Inspect Now to receive a structured health verdict and field actions."
-                  : "Start a live scan and hold your camera steady on any plant. Flora will automatically react as soon as a plant settles in frame, calling out its name, health, and care tips."}
+                {liveMode === "bamboo" ? t.emptyBambooBody : t.emptyPlantsBody}
               </p>
             </div>
           )
@@ -358,7 +349,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
           <div className="space-y-3">
             {transcript.length === 0 ? (
               <p className="text-sm text-[var(--bst-ink-muted)] text-center py-8">
-                Live spoken captions and follow-up questions will appear here once a scan starts.
+                {t.emptyTranscript}
               </p>
             ) : (
               transcript.map((item) => (
@@ -377,7 +368,7 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
                             : "text-[var(--bst-ink)]"
                         }
                       >
-                        {item.role === "assistant" ? "BST Agronomist" : "You"}
+                        {item.role === "assistant" ? t.speakerAssistant : t.speakerUser}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-tabular">
@@ -409,9 +400,9 @@ export const DiagnosisPanel: React.FC<DiagnosisPanelProps> = ({
           placeholder={
             isConnected
               ? liveMode === "bamboo"
-                ? "Ask about culms, mites, harvest..."
-                : "Ask a follow-up question..."
-              : "Start Live Scan to talk or type..."
+                ? t.followUpPlaceholderBamboo
+                : t.followUpPlaceholderPlants
+              : t.followUpPlaceholderIdle
           }
           className="flex-1 min-h-[44px] px-3.5 py-2 text-sm rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink)] placeholder:text-[var(--bst-ink-muted)] disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[var(--bst-accent)]"
         />

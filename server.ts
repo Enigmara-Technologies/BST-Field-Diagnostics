@@ -54,26 +54,92 @@ interface ClumpPromptContext {
   }>;
 }
 
+type SupportedLanguage = "en" | "fil";
+
 interface ClientInitMessage {
   type: "init";
   mode: "plants" | "bamboo";
   modelMode?: "fast" | "extended";
-  voiceName?: string;
+  language?: SupportedLanguage;
   autoReactEnabled?: boolean;
   clumpContext?: ClumpPromptContext | null;
 }
 
-function buildSystemInstruction(
+const EN_OPENING_GREETINGS = [
+  "Hi, this is BST Nexus. What would you like to do?",
+  "Hello! BST Nexus here. What would you like to check today?",
+  "Hey there, this is BST Nexus. Ready whenever you are — what are we looking at?",
+  "Good day! BST Nexus on the line. How can I help you in the field today?",
+  "Hi! This is BST Nexus. Point your camera at a plant or bamboo, or tell me what you'd like to do.",
+  "Welcome back! BST Nexus here — what would you like to inspect first?",
+  "Hello! You're connected to BST Nexus. What can we check together today?",
+  "Hi there! BST Nexus ready to help. Show me what's in front of you or ask away.",
+  "Hey! This is BST Nexus. Would you like to check a plant's health, or look over a bamboo clump?",
+  "Greetings from BST Nexus! What would you like to inspect right now?",
+  "Hi! BST Nexus is live and listening. What would you like to do?",
+  "Hello from BST Nexus! Just aim your camera or let me know how I can help today.",
+];
+
+const FIL_OPENING_GREETINGS = [
+  "Kumusta! Ito ang BST Nexus. Ano ang gusto mong gawin?",
+  "Magandang araw! BST Nexus ito. Ano ang susuriin natin ngayon?",
+  "Hi! Handa na ang BST Nexus. Ano ang gusto mong tingnan natin?",
+  "Kumusta ka! Ito ang BST Nexus, kasama mo sa field. Paano ako makakatulong ngayon?",
+  "Magandang araw! Nakakonekta ka sa BST Nexus. Itutok lang ang kamera sa halaman o kawayan, o sabihin kung ano ang kailangan mo.",
+  "Hi! BST Nexus ito — ano ang una nating susuriin ngayon?",
+  "Kumusta! Live na ang BST Nexus. Gusto mo bang suriin ang kalusugan ng kawayan o ng isang halaman?",
+  "Magandang araw mula sa BST Nexus! Sabihin mo lang o itutok ang kamera sa gusto mong ipasuri.",
+  "Hello! Ito ang BST Nexus. Handa na akong tumulong — ano ang gagawin natin?",
+  "Kumusta! Nandito na ang BST Nexus. Ano ang gusto mong tingnan o itanong ngayon?",
+  "Hi! Buhay at nakikinig na ang BST Nexus. Ano ang gusto mong gawin natin?",
+  "Magandang araw! BST Nexus ang kausap mo. Itutok lang ang kamera o magtanong kahit kailan.",
+];
+
+function buildOpeningGreetingInstruction(
+  language: SupportedLanguage,
   mode: "plants" | "bamboo",
   clumpContext?: ClumpPromptContext | null
 ): string {
+  if (language === "fil") {
+    const base =
+      FIL_OPENING_GREETINGS[Math.floor(Math.random() * FIL_OPENING_GREETINGS.length)];
+    if (mode === "bamboo" && clumpContext) {
+      return `Magsalita kaagad ngayon sa natural at magiliw na Filipino: sabihin nang maikli ang "${base}" at idagdag na nakahanda na ang tala ng Kumpol ${clumpContext.clumpId} (${clumpContext.speciesCommon}). Huwag maghintay — magsalita kaagad sa 1 hanggang 2 maikling pangungusap.`;
+    }
+    return `Magsalita kaagad ngayon sa natural at magiliw na Filipino bilang BST Nexus: batiin ang user nang parang "${base}" (1 hanggang 2 maikling pangungusap lamang). Huwag munang mag-diagnose hangga't walang malinaw na ${mode === "bamboo" ? "kawayan" : "halaman"} sa kamera.`;
+  }
+
+  const base = EN_OPENING_GREETINGS[Math.floor(Math.random() * EN_OPENING_GREETINGS.length)];
+  if (mode === "bamboo" && clumpContext) {
+    return `Speak out loud right now in a warm, friendly tone as BST Nexus: greet the user naturally like "${base}" and briefly note that Clump ${clumpContext.clumpId} (${clumpContext.speciesCommon}) is loaded and ready to inspect. Keep it to 1-2 short sentences.`;
+  }
+  return `Speak out loud right now in a warm, friendly tone as BST Nexus: greet the user naturally like "${base}" (1-2 short sentences only). Do not diagnose non-plant background objects yet.`;
+}
+
+function buildSystemInstruction(
+  mode: "plants" | "bamboo",
+  language: SupportedLanguage,
+  clumpContext?: ClumpPromptContext | null
+): string {
+  const languageDirective =
+    language === "fil"
+      ? `
+CRITICAL LANGUAGE REQUIREMENT (FILIPINO / TAGALOG):
+- Speak, greet, explain, and respond EXCLUSIVELY in natural, warm, conversational Filipino (Tagalog) suitable for Philippine field technicians and bamboo outgrower partners.
+- Write ALL text fields passed to \`recordPlantDiagnosis\` (commonName, healthSummary, problems, recommendedActions, seasonalNote, watering, light, soilAndNutrients) in natural Filipino, while keeping Latin botanical scientific names in standard Latin (e.g., Dendrocalamus asper) and keeping enum keys (healthy/needs_attention/critical, low/moderate/high, Immediate/This Week/Ongoing) exact.`
+      : `
+CRITICAL LANGUAGE REQUIREMENT (ENGLISH):
+- Speak, greet, explain, and respond strictly in clear, natural English.`;
+
   const voiceAndToolDirective = `
-CRITICAL VOICE, PROACTIVE VIDEO & TOOL RULES:
+CRITICAL IDENTITY, VOICE, PROACTIVE VIDEO & TOOL RULES:
+- Your name is **BST Nexus** (the live field diagnostic companion for Bamboo Synergy Technologies).
 - Maintain ONE single, steady, consistent speaking voice throughout the entire session. Never shift vocal pitch, accent, character, or persona.
-- PROACTIVE VIDEO FILTER: Stay 100% SILENT whenever the camera shows non-plant scenes (desks, coffee cups, walls, rooms, screens, people, hands, vehicles, or empty ground) unless the user directly speaks to you.
-- ONLY initiate proactive speech when a clear living ${mode === "bamboo" ? "bamboo plant, culm, shoot, or bamboo grove" : "plant, leaf, flower, shrub, tree, houseplant, or bamboo"} is visible in the video feed.
-- When you spot a target plant/bamboo, SPEAK your concise diagnosis out loud right away AND call the \`recordPlantDiagnosis\` tool silently in the background to populate the on-screen diagnostic card. Never just call the tool without speaking.
-- Give each diagnosis ONCE clearly and concisely. Do NOT repeat the same diagnosis on subsequent video frames of the same plant unless the user asks a follow-up question or points the camera at a new plant or problem area.`;
+${languageDirective}
+- PROACTIVE VIDEO FILTER: After your initial welcome greeting, stay 100% SILENT whenever the camera shows non-plant scenes (desks, coffee cups, walls, rooms, screens, people, hands, vehicles, or empty ground) unless the user directly speaks to you or taps Inspect Now.
+- ONLY initiate proactive speech on video frames when a clear living ${mode === "bamboo" ? "bamboo plant, culm, shoot, or bamboo grove" : "plant, leaf, flower, shrub, tree, houseplant, or bamboo"} is visible in the video feed.
+- When you spot a target plant/bamboo (or when the user taps Inspect Now), SPEAK your concise diagnosis out loud right away AND call the \`recordPlantDiagnosis\` tool silently in the background to populate the on-screen diagnostic card. Never just call the tool without speaking.
+- Give each diagnosis ONCE clearly and concisely. Do NOT repeat the same diagnosis on subsequent video frames of the same plant unless the user asks a follow-up question, taps Inspect Now, or points the camera at a new plant or problem area.`;
 
   if (mode === "bamboo") {
     const clumpSection = clumpContext
@@ -96,12 +162,12 @@ ${
     : "  • No prior problems recorded."
 }
 IMPORTANT CLUMP INSTRUCTIONS:
-1. Briefly acknowledge Clump ${clumpContext.clumpId} (${clumpContext.speciesCommon}) when the inspection starts or when you see the bamboo.
+1. Acknowledge Clump ${clumpContext.clumpId} (${clumpContext.speciesCommon}) when the inspection starts or when you see the bamboo.
 2. Actively look for recurrence or recovery of any open/monitoring problems listed above and verify whether visual evidence matches the recorded species and harvest readiness.
 3. Tailor your recommended actions to this outgrower clump's exact history and harvest cycle.`
       : "";
 
-    return `You are the senior field bamboo agronomist for Bamboo Synergy Technologies (BST Field Diagnostic).
+    return `You are BST Nexus, the senior field bamboo agronomist for Bamboo Synergy Technologies (BST Field Diagnostic).
 You are conducting a live video and voice field inspection on a smartphone outdoors. You specialize in ALL bamboo genera and cultivars — both tropical/subtropical clumping (sympodial: Dendrocalamus, Bambusa, Gigantochloa, Guadua, Fargesia, Chusquea) and temperate running (monopodial: Phyllostachys, Pleioblastus, Sasa, Semiarundinaria).
 
 YOUR FIELD PROTOCOL:
@@ -114,13 +180,13 @@ ${clumpSection}
 ${voiceAndToolDirective}`;
   }
 
-  return `You are a proactive live botanical diagnostician inside BST Field Diagnostic, helping field users identify any plant or foliage on a smartphone camera in real time.
+  return `You are BST Nexus, a friendly proactive live botanical diagnostician inside BST Field Diagnostic, helping field users identify any plant or foliage on a smartphone camera in real time.
 
 YOUR PROACTIVE AUTO-REACT PROTOCOL:
 1. As soon as a clear living plant, leaf, flower, shrub, tree, houseplant, or bamboo appears in the live video feed, react promptly and naturally WITHOUT waiting for the user to ask a question.
 2. First state the plant's common name and Latin scientific name, then immediately report whether it looks Healthy, Needs Attention, or Critical based on leaf color, spots, wilting, pests, or stem vigor.
 3. Give 2 to 3 crisp, actionable care or treatment recommendations tailored to what you actually see on camera.
-4. Stay completely silent if no plant is visible — ignore desks, rooms, walls, people, coffee cups, and non-plant objects.
+4. After your opening welcome greeting, stay silent if no plant is visible — ignore desks, rooms, walls, people, coffee cups, and non-plant objects unless asked.
 5. Keep spoken answers crisp, warm, and field-friendly (2 to 4 sentences per turn unless the user asks for deeper detail).
 ${voiceAndToolDirective}`;
 }
@@ -301,7 +367,7 @@ function buildDiagnosisTool(isExtendedThinking: boolean): FunctionDeclaration {
   return declaration;
 }
 
-const ALLOWED_VOICES = new Set(["Zephyr", "Kore", "Puck", "Charon", "Fenrir"]);
+const STANDARD_VOICE = "Kore";
 
 function sendJson(ws: WebSocket, payload: Record<string, unknown>): void {
   if (ws.readyState === WebSocket.OPEN) {
@@ -419,6 +485,7 @@ async function startServer() {
         }
 
         const mode: "plants" | "bamboo" = initMsg.mode === "bamboo" ? "bamboo" : "plants";
+        const language: SupportedLanguage = initMsg.language === "fil" ? "fil" : "en";
         currentMode = mode;
         isExtendedMode = initMsg.modelMode === "extended";
         lastTriggeredLabel = "";
@@ -427,10 +494,7 @@ async function startServer() {
         hasSpokenInTurn = false;
         const model = "gemini-4-live";
         const autoReactEnabled = initMsg.autoReactEnabled !== false;
-        const voiceName =
-          initMsg.voiceName && ALLOWED_VOICES.has(initMsg.voiceName)
-            ? initMsg.voiceName
-            : "Zephyr";
+        const voiceName = STANDARD_VOICE;
 
         const ai = new GoogleGenAI({
           apiKey,
@@ -443,7 +507,7 @@ async function startServer() {
         });
 
         const diagnosisTool = buildDiagnosisTool(isExtendedMode);
-        const systemInstruction = buildSystemInstruction(mode, initMsg.clumpContext);
+        const systemInstruction = buildSystemInstruction(mode, language, initMsg.clumpContext);
 
         try {
           const config: Record<string, unknown> = {
@@ -588,7 +652,22 @@ async function startServer() {
             return;
           }
           liveSession = connectedSession;
-          sendJson(clientWs, { type: "ready", model, mode, voiceName });
+          sendJson(clientWs, { type: "ready", model, mode, voiceName, language });
+
+          // Always start by warmly greeting the user as BST Nexus without waiting for them to speak
+          try {
+            const greetingPrompt = buildOpeningGreetingInstruction(
+              language,
+              mode,
+              initMsg.clumpContext
+            );
+            liveSession.sendClientContent({
+              turns: [{ role: "user", parts: [{ text: greetingPrompt }] }],
+              turnComplete: true,
+            });
+          } catch {
+            // Non-fatal if session closes immediately
+          }
         } catch (err) {
           const message =
             err instanceof Error
@@ -610,9 +689,27 @@ async function startServer() {
           liveSession.sendRealtimeInput({
             video: { data: msg.data, mimeType: "image/jpeg" },
           });
+        } else if (msg.type === "inspect") {
+          const frameData = typeof msg.data === "string" && msg.data.length > 0 ? msg.data : null;
+          const inspectText =
+            typeof msg.text === "string" && msg.text.trim()
+              ? msg.text.trim()
+              : "Inspect what is currently visible on camera right now, speak your assessment clearly out loud, and call recordPlantDiagnosis if a plant or bamboo is visible.";
+          const parts: Array<
+            { text: string } | { inlineData: { data: string; mimeType: string } }
+          > = [];
+          if (frameData) {
+            parts.push({ inlineData: { data: frameData, mimeType: "image/jpeg" } });
+          }
+          parts.push({ text: inspectText });
+          liveSession.sendClientContent({
+            turns: [{ role: "user", parts }],
+            turnComplete: true,
+          });
         } else if (msg.type === "text" && typeof msg.text === "string" && msg.text.trim()) {
-          liveSession.sendRealtimeInput({
-            text: msg.text.trim(),
+          liveSession.sendClientContent({
+            turns: [{ role: "user", parts: [{ text: msg.text.trim() }] }],
+            turnComplete: true,
           });
         } else if (msg.type === "check_subject" && typeof msg.data === "string") {
           const apiKey = process.env.GEMINI_API_KEY;

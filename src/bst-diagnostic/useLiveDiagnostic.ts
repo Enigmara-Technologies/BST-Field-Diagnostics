@@ -6,8 +6,10 @@ import {
   PcmAudioPlayer,
 } from "./audioVideo";
 import { buildClumpPromptContext } from "./clumpRepository";
+import { getStrings } from "./i18n";
 import {
   ActionPriority,
+  AppLanguage,
   ClumpRecord,
   ConnectionStatus,
   DetectedProblem,
@@ -19,14 +21,13 @@ import {
   SeverityLevel,
   TranscriptEntry,
   VideoSource,
-  VoiceName,
 } from "./types";
 
 interface UseLiveDiagnosticOptions {
   serverWsUrl?: string;
   liveMode: LiveMode;
   modelMode: LiveModelMode;
-  voiceName: VoiceName;
+  language: AppLanguage;
   autoReactEnabled: boolean;
   activeClump: ClumpRecord | null;
   onDiagnosis?: (diagnosis: PlantDiagnosis) => void;
@@ -75,7 +76,7 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
     serverWsUrl,
     liveMode,
     modelMode,
-    voiceName,
+    language,
     autoReactEnabled,
     activeClump,
     onDiagnosis,
@@ -85,6 +86,7 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const [isAiThinking, setIsAiThinking] = useState(false);
+  const [isInspecting, setIsInspecting] = useState(false);
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [videoSource, setVideoSource] = useState<VideoSource>("camera");
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
@@ -121,12 +123,15 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
   videoSourceRef.current = videoSource;
   const liveModeRef = useRef(liveMode);
   liveModeRef.current = liveMode;
+  const languageRef = useRef(language);
+  languageRef.current = language;
   const autoReactEnabledRef = useRef(autoReactEnabled);
   autoReactEnabledRef.current = autoReactEnabled;
   const isAiSpeakingRef = useRef(isAiSpeaking);
   isAiSpeakingRef.current = isAiSpeaking;
   const isAiThinkingRef = useRef(isAiThinking);
   isAiThinkingRef.current = isAiThinking;
+  const inspectTimeoutRef = useRef<number | null>(null);
   const activeClumpRef = useRef(activeClump);
   activeClumpRef.current = activeClump;
   const onDiagnosisRef = useRef(onDiagnosis);
@@ -359,9 +364,14 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
       wsRef.current = null;
     }
 
+    if (inspectTimeoutRef.current !== null) {
+      window.clearTimeout(inspectTimeoutRef.current);
+      inspectTimeoutRef.current = null;
+    }
     setConnectionStatus("idle");
     setIsAiSpeaking(false);
     setIsAiThinking(false);
+    setIsInspecting(false);
     setElapsedSeconds(0);
     setAutoReactStatus(null);
     lastCheckedFingerprintRef.current = null;
@@ -385,6 +395,8 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
     (text: string, addToTranscript = true) => {
       const ws = wsRef.current;
       if (!ws || ws.readyState !== WebSocket.OPEN || !text.trim()) return;
+      playerRef.current?.flush();
+      setIsAiSpeaking(false);
       ws.send(JSON.stringify({ type: "text", text: text.trim() }));
       if (addToTranscript) {
         appendTranscript("user", text.trim(), false);
@@ -397,29 +409,49 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
 
-    // Immediately push fresh frame first
+    // Stop any current playback so the requested inspection starts cleanly
+    playerRef.current?.flush();
+    setIsAiSpeaking(false);
+    setIsInspecting(true);
+    if (inspectTimeoutRef.current !== null) {
+      window.clearTimeout(inspectTimeoutRef.current);
+    }
+    inspectTimeoutRef.current = window.setTimeout(() => {
+      setIsInspecting(false);
+      inspectTimeoutRef.current = null;
+    }, 10000);
+
+    // Immediately capture a fresh frame from camera or uploaded photo
     if (!captureCanvasRef.current) {
       captureCanvasRef.current = document.createElement("canvas");
     }
     const sourceEl =
       videoSourceRef.current === "photo" ? photoImgRef.current : videoRef.current;
+    let frameBase64 = "";
     if (sourceEl) {
-      const frame = captureFrameJpeg(sourceEl, captureCanvasRef.current, 768, 0.78);
+      const frame = captureFrameJpeg(sourceEl, captureCanvasRef.current, 768, 0.8);
       if (frame) {
-        ws.send(JSON.stringify({ type: "video", data: frame.base64 }));
+        frameBase64 = frame.base64;
       }
     }
 
+    const lang = languageRef.current;
+    const t = getStrings(lang);
     const prompt =
-      liveModeRef.current === "bamboo"
-        ? "Inspect the bamboo visible right now. Identify the species and growth habit, check culms and foliage for any health problems or pests, and recommend clear field actions."
-        : "Identify the plant visible right now, assess whether it is healthy or has any issues, and share practical care recommendations.";
-    ws.send(JSON.stringify({ type: "text", text: prompt }));
+      lang === "fil"
+        ? liveModeRef.current === "bamboo"
+          ? "Suriin mo ngayon ang nakikita sa kamera. Kung may kawayan, kilalanin ang uri nito, suriin ang kalusugan ng mga buko, tangkay, at dahon, magbigay ng malinaw na rekomendasyon sa Filipino, at tawagin ang recordPlantDiagnosis. Kung walang kawayan sa kuha, sabihin nang maikli at magalang sa Filipino kung ano ang nakikita mo at hilingin na itutok sa kawayan."
+          : "Suriin mo ngayon ang nakikita sa kamera. Kung may halaman, kilalanin ang pangalan nito, sabihin kung malusog o may problema, magbigay ng praktikal na payo sa pangangalaga sa Filipino, at tawagin ang recordPlantDiagnosis. Kung walang halaman sa kuha, sabihin nang maikli sa Filipino at hilingin na itutok sa halaman."
+        : liveModeRef.current === "bamboo"
+          ? "Inspect what is in the camera view right now. If bamboo is visible, identify its species and growth habit, evaluate culms and foliage for any health problems or pests, speak your concise field recommendations out loud, and call recordPlantDiagnosis. If no bamboo is visible, briefly say what you see and invite me to point the camera at a bamboo clump."
+          : "Inspect what is in the camera view right now. If a living plant is visible, identify it (common + Latin name), report its health status, speak practical care recommendations out loud, and call recordPlantDiagnosis. If no plant is visible, briefly tell me and invite me to point the camera at a plant.";
+
+    ws.send(JSON.stringify({ type: "inspect", data: frameBase64, text: prompt }));
     appendTranscript(
       "system",
       liveModeRef.current === "bamboo"
-        ? "Requested live bamboo inspection on current view."
-        : "Requested live plant identification on current view.",
+        ? t.systemInspectRequestedBamboo
+        : t.systemInspectRequestedPlants,
       false
     );
   }, [appendTranscript]);
@@ -428,14 +460,14 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
     async (override?: {
       mode?: LiveMode;
       clump?: ClumpRecord | null;
-      voiceName?: VoiceName;
+      language?: AppLanguage;
       modelMode?: LiveModelMode;
       autoReactEnabled?: boolean;
     }) => {
       const targetMode = override?.mode ?? liveModeRef.current;
       const targetClump =
         override && "clump" in override ? override.clump : activeClumpRef.current;
-      const targetVoice = override?.voiceName ?? voiceName;
+      const targetLanguage = override?.language ?? languageRef.current;
       const targetModelMode = override?.modelMode ?? modelMode;
       const targetAutoReact =
         override?.autoReactEnabled !== undefined
@@ -511,7 +543,7 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
             type: "init",
             mode: targetMode,
             modelMode: targetModelMode,
-            voiceName: targetVoice,
+            language: targetLanguage,
             autoReactEnabled: targetAutoReact,
             clumpContext:
               targetMode === "bamboo" && targetClump
@@ -584,11 +616,10 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
             captureCanvasRef.current = document.createElement("canvas");
           }
 
+          const tReady = getStrings(targetLanguage);
           if (targetAutoReact) {
             setAutoReactStatus(
-              targetMode === "bamboo"
-                ? "Proactive Video watching for bamboo"
-                : "Proactive Video watching for plants"
+              targetMode === "bamboo" ? tReady.watchingBamboo : tReady.watchingPlants
             );
           } else {
             setAutoReactStatus("");
@@ -608,31 +639,20 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
             wsRef.current.send(JSON.stringify({ type: "video", data: frame.base64 }));
           }, 1000);
 
-          // If Bamboo mode launched with a scanned clump, trigger an informed opening check-in
           if (targetMode === "bamboo" && targetClump) {
             appendTranscript(
               "system",
-              `Connected to Gemini 4 Live in Bamboo Field Mode for Clump ${targetClump.clumpId} (${targetClump.speciesCommon}).`,
+              tReady.systemConnectedClump(targetClump.clumpId, targetClump.speciesCommon),
               false
             );
-            window.setTimeout(() => {
-              if (wsRef.current?.readyState === WebSocket.OPEN) {
-                wsRef.current.send(
-                  JSON.stringify({
-                    type: "text",
-                    text: `We are standing in front of Clump ${targetClump.clumpId}. Greet me briefly, mention its recorded species and any open/monitoring history we should verify, and inspect the live camera feed as I show you the culms and leaves.`,
-                  })
-                );
-              }
-            }, 1400);
           } else {
             appendTranscript(
               "system",
               targetAutoReact
                 ? targetMode === "bamboo"
-                  ? "Gemini 4 Live Proactive Video active. Aim at any bamboo — it speaks automatically when bamboo is spotted and stays quiet otherwise."
-                  : "Gemini 4 Live Proactive Video active. Aim at any plant — it speaks automatically when a plant is spotted and stays quiet otherwise."
-                : "Gemini 4 Live connected. Point the camera and ask a question anytime.",
+                  ? tReady.systemConnectedProactiveBamboo
+                  : tReady.systemConnectedProactivePlants
+                : tReady.systemConnectedManual,
               false
             );
           }
@@ -641,25 +661,15 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
 
         if (msg.type === "watchStatus") {
           isCheckingSubjectRef.current = false;
-          if (msg.detected) {
-            const label = typeof msg.label === "string" && msg.label ? msg.label : "specimen";
-            if (!msg.skippedDuplicate) {
-              lastSpottedAtRef.current = Date.now();
-              setAutoReactStatus(`Spotted: ${label}`);
-            } else {
-              setAutoReactStatus(`Watching for next ${liveModeRef.current === "bamboo" ? "bamboo" : "plant"}`);
-            }
-          } else if (!msg.busy) {
-            setAutoReactStatus(
-              liveModeRef.current === "bamboo"
-                ? "Waiting for bamboo in view"
-                : "Waiting for a plant in view"
-            );
-          }
           return;
         }
 
         if (msg.type === "audio" && typeof msg.data === "string") {
+          setIsInspecting(false);
+          if (inspectTimeoutRef.current !== null) {
+            window.clearTimeout(inspectTimeoutRef.current);
+            inspectTimeoutRef.current = null;
+          }
           playerRef.current?.enqueue(msg.data);
           return;
         }
@@ -667,6 +677,7 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
         if (msg.type === "interrupted") {
           playerRef.current?.flush();
           setIsAiSpeaking(false);
+          setIsInspecting(false);
           return;
         }
 
@@ -677,6 +688,7 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
 
         if (msg.type === "turnComplete") {
           setIsAiThinking(false);
+          setIsInspecting(false);
           return;
         }
 
@@ -755,8 +767,10 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
           };
 
           setLatestDiagnosis(diagnosis);
+          setIsInspecting(false);
           if (autoReactEnabledRef.current) {
-            setAutoReactStatus(`Spotted: ${diagnosis.commonName}`);
+            const tDiag = getStrings(languageRef.current);
+            setAutoReactStatus(`${tDiag.spottedPrefix} ${diagnosis.commonName}`);
           }
           onDiagnosisRef.current?.(diagnosis);
           return;
@@ -765,12 +779,14 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
         if (msg.type === "error" && typeof msg.message === "string") {
           setErrorMessage(msg.message);
           setConnectionStatus("error");
+          setIsInspecting(false);
           return;
         }
 
         if (msg.type === "closed") {
           const reason = typeof msg.reason === "string" && msg.reason ? ` (${msg.reason})` : "";
           setConnectionStatus("idle");
+          setIsInspecting(false);
           if (reason) {
             appendTranscript("system", `Live session closed${reason}.`, false);
           }
@@ -782,11 +798,13 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
           "Could not reach the Gemini Live server relay. Verify the server is running and try again."
         );
         setConnectionStatus("error");
+        setIsInspecting(false);
       };
 
       ws.onclose = () => {
         if (wsRef.current === ws) {
           setConnectionStatus((prev) => (prev === "error" ? "error" : "idle"));
+          setIsInspecting(false);
         }
       };
     },
@@ -798,7 +816,6 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
       serverWsUrl,
       startCameraPreview,
       stopSession,
-      voiceName,
     ]
   );
 
@@ -831,6 +848,7 @@ export function useLiveDiagnostic(options: UseLiveDiagnosticOptions) {
     clearError: () => setErrorMessage(null),
     isAiSpeaking,
     isAiThinking,
+    isInspecting,
     isMicMuted,
     toggleMicMute: () => setIsMicMuted((m) => !m),
     videoSource,

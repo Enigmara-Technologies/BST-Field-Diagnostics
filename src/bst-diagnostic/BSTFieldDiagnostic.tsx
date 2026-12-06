@@ -7,8 +7,10 @@ import {
   ChevronUp,
   Flashlight,
   FlashlightOff,
+  Globe,
   ImagePlus,
   Leaf,
+  Loader2,
   Mic,
   MicOff,
   Monitor,
@@ -31,7 +33,9 @@ import { DiagnosisPanel, getHealthStatusMeta } from "./components/DiagnosisPanel
 import { FieldLogView } from "./components/FieldLogView";
 import { TestQrPlatesModal } from "./components/TestQrPlatesModal";
 import { VoiceWaveform } from "./components/VoiceWaveform";
+import { getStrings } from "./i18n";
 import {
+  AppLanguage,
   AppTab,
   BSTFieldDiagnosticProps,
   ClumpRecord,
@@ -39,11 +43,10 @@ import {
   LiveMode,
   LiveModelMode,
   PlantDiagnosis,
-  VoiceName,
 } from "./types";
 import { useLiveDiagnostic } from "./useLiveDiagnostic";
 
-const VOICES: VoiceName[] = ["Zephyr", "Kore", "Puck", "Charon", "Fenrir"];
+const LANGUAGE_STORAGE_KEY = "bst_field_lang_v1";
 
 function formatTimer(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -71,9 +74,18 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
     defaultMode === "plants" ? "plants" : "bamboo"
   );
   const [modelMode, setModelMode] = useState<LiveModelMode>("fast");
-  const [voiceName, setVoiceName] = useState<VoiceName>("Zephyr");
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    try {
+      const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      return saved === "fil" ? "fil" : "en";
+    } catch {
+      return "en";
+    }
+  });
   const [autoReactEnabled, setAutoReactEnabled] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const t = useMemo(() => getStrings(language), [language]);
 
   // Clump registry & QR scan state
   const [clumps, setClumps] = useState<ClumpRecord[]>([]);
@@ -135,11 +147,19 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
     [onDiagnosis]
   );
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [language]);
+
   const live = useLiveDiagnostic({
     serverWsUrl,
     liveMode: lastLiveMode,
     modelMode,
-    voiceName,
+    language,
     autoReactEnabled,
     activeClump,
     onDiagnosis: handleDiagnosisReceived,
@@ -147,6 +167,32 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
 
   const isLiveConnected = live.connectionStatus === "connected";
   const isLiveConnecting = live.connectionStatus === "connecting";
+
+  const handleLanguageSwitch = useCallback(
+    (nextLang: AppLanguage) => {
+      if (nextLang === language) return;
+      setLanguage(nextLang);
+      if ((isLiveConnected || isLiveConnecting) && activeMode !== "qr") {
+        void live.startSession({
+          mode: activeMode,
+          clump: activeMode === "bamboo" ? activeClump : null,
+          language: nextLang,
+          modelMode,
+          autoReactEnabled,
+        });
+      }
+    },
+    [
+      activeClump,
+      activeMode,
+      autoReactEnabled,
+      isLiveConnected,
+      isLiveConnecting,
+      language,
+      live,
+      modelMode,
+    ]
+  );
 
   // Start rear camera automatically when in scanner tab
   useEffect(() => {
@@ -386,17 +432,17 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
         className="hidden"
       />
 
-      {/* Top Navigation Bar — 3-zone contract on desktop, compact 52px bar on iPhone */}
+      {/* Top Navigation Bar — clean brand title + desktop nav + compact language toggle */}
       <header className="sticky top-0 z-30 pt-safe bg-[var(--bst-surface)]/95 backdrop-blur-md border-b border-[var(--bst-border)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[54px] lg:h-[60px] flex items-center justify-between gap-4 lg:gap-8">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-[54px] lg:h-[60px] flex items-center justify-between gap-3 lg:gap-8">
           {/* Zone 1: Small BST SVG logo mark + Single-line brand title */}
           <button
             type="button"
             onClick={() => setActiveTab("scanner")}
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2 text-left whitespace-nowrap shrink-0 cursor-pointer min-w-0"
           >
             <BstLogoMark size={22} className="text-[var(--bst-accent)] shrink-0" />
-            <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--bst-ink)] whitespace-nowrap">
+            <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-[var(--bst-ink)] truncate">
               {brandName}
             </span>
           </button>
@@ -408,9 +454,9 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
           >
             {(
               [
-                ["scanner", "Scanner"],
-                ["clumps", "Clumps & QR"],
-                ["log", "Field Log"],
+                ["scanner", t.navScanner],
+                ["clumps", t.navClumps],
+                ["log", t.navFieldLog],
               ] as const
             ).map(([tabId, label]) => (
               <button
@@ -428,36 +474,41 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
             ))}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
+          {/* Zone 3: Compact Language Switcher (EN | FIL) */}
           <div className="flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={handlePrimaryLiveButton}
-              className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeMode !== "qr" && (isLiveConnected || isLiveConnecting)
-                  ? "bg-[var(--bst-critical)] hover:opacity-95 text-white"
-                  : "bg-[var(--bst-accent)] hover:bg-[var(--bst-accent-hover)] text-[var(--bst-accent-fg)]"
-              }`}
+            <div
+              role="group"
+              aria-label={t.languageLabel}
+              className="inline-flex items-center p-0.5 rounded-xl bg-[var(--bst-surface-muted)] border border-[var(--bst-border)]"
             >
-              {activeMode === "qr" ? (
-                <>
-                  <Printer className="w-4 h-4 shrink-0" />
-                  <span>Test QR Plates</span>
-                </>
-              ) : isLiveConnected ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current shrink-0" />
-                  <span>End Scan</span>
-                </>
-              ) : isLiveConnecting ? (
-                <span>Connecting...</span>
-              ) : (
-                <>
-                  <Video className="w-4 h-4 shrink-0" />
-                  <span>Start Live Scan</span>
-                </>
-              )}
-            </button>
+              <Globe
+                aria-hidden="true"
+                className="w-3.5 h-3.5 text-[var(--bst-ink-muted)] ml-2 mr-1 hidden sm:block shrink-0"
+              />
+              {(
+                [
+                  ["en", "EN"],
+                  ["fil", "FIL"],
+                ] as const
+              ).map(([code, shortLabel]) => {
+                const selected = language === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => handleLanguageSwitch(code)}
+                    aria-pressed={selected}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      selected
+                        ? "bg-[var(--bst-accent)] text-[var(--bst-accent-fg)] shadow-xs"
+                        : "text-[var(--bst-ink-muted)] hover:text-[var(--bst-ink)]"
+                    }`}
+                  >
+                    {shortLabel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </header>
@@ -534,11 +585,10 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center text-white/85 space-y-3 bg-[var(--bst-viewfinder)]">
                       <Camera className="w-9 h-9 text-white/60" />
                       <p className="font-display text-lg font-medium">
-                        {live.cameraError ? "Camera Access Needed" : "Initializing Rear Camera"}
+                        {live.cameraError ? t.cameraAccessNeeded : t.initializingCamera}
                       </p>
                       <p className="text-xs sm:text-sm text-white/65 max-w-xs leading-relaxed">
-                        {live.cameraError ||
-                          "Allow camera access to inspect live plants, bamboo clumps, and aluminum QR plates."}
+                        {live.cameraError || t.cameraFallbackBody}
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                         <button
@@ -546,14 +596,14 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                           onClick={() => void live.startCameraPreview()}
                           className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--bst-accent)] text-white text-xs font-semibold cursor-pointer"
                         >
-                          Enable Camera
+                          {t.enableCamera}
                         </button>
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           className="min-h-[44px] px-4 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer"
                         >
-                          Upload Field Photo
+                          {t.uploadFieldPhoto}
                         </button>
                       </div>
                     </div>
@@ -565,26 +615,26 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                       {activeMode === "qr" ? (
                         <div className="text-xs font-medium text-white flex items-center gap-2">
                           <ScanLine className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                          <span>QR Aluminum Plate Scanner</span>
+                          <span>{t.modeBannerQr}</span>
                         </div>
                       ) : (
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-white/90">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/90">
                           {isLiveConnected ? (
                             <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
                               <span
                                 aria-hidden="true"
                                 className="w-2 h-2 rounded-full bg-emerald-400"
                               />
-                              Live
+                              {t.statusLive}
                             </span>
                           ) : (
-                            <span className="text-white/75 font-medium">Standby</span>
+                            <span className="text-white/75 font-medium">{t.statusStandby}</span>
                           )}
                           <span aria-hidden="true" className="text-white/35">
                             ·
                           </span>
                           <span className="font-medium">
-                            {activeMode === "bamboo" ? "Bamboo Field Mode" : "Auto-React Plants"}
+                            {activeMode === "bamboo" ? t.modeBannerBamboo : t.modeBannerPlants}
                           </span>
                           {isLiveConnected && (
                             <>
@@ -663,7 +713,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                           className="min-h-[44px] px-3 rounded-xl bg-black/55 hover:bg-black/75 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Camera className="w-4 h-4" />
-                          <span>Camera</span>
+                          <span>{t.cameraButton}</span>
                         </button>
                       )}
 
@@ -697,7 +747,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                         <span className="absolute bottom-0 right-0 w-9 h-9 border-b-3 border-r-3 border-emerald-400 rounded-br-xl" />
                       </div>
                       <p className="mt-4 px-3 py-1.5 rounded-lg bg-black/60 backdrop-blur-sm text-xs text-white/90 text-center">
-                        Align aluminum clump QR plate inside frame
+                        {t.qrAlignPrompt}
                       </p>
                     </div>
                   )}
@@ -716,12 +766,12 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                           />
                           <span className="font-medium truncate">
                             {live.isAiSpeaking
-                              ? `Speaking (${voiceName})`
-                              : live.isAiThinking
-                                ? "Analyzing..."
+                              ? t.speakingLabel
+                              : live.isInspecting || live.isAiThinking
+                                ? t.analyzingLabel
                                 : live.isMicMuted
-                                  ? "Mic muted"
-                                  : "Listening live"}
+                                  ? t.micMutedLabel
+                                  : t.listeningLiveLabel}
                           </span>
                         </div>
                         {live.isAiSpeaking && (
@@ -730,7 +780,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                             onClick={live.stopAiSpeech}
                             className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                           >
-                            Stop Talking
+                            {t.stopTalking}
                           </button>
                         )}
                       </div>
@@ -747,15 +797,18 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                           <div className="flex items-center gap-2 text-xs">
                             <span
                               className={`font-semibold whitespace-nowrap ${
-                                getHealthStatusMeta(live.latestDiagnosis.healthStatus).colorClass
+                                getHealthStatusMeta(live.latestDiagnosis.healthStatus, language)
+                                  .colorClass
                               }`}
                             >
-                              {getHealthStatusMeta(live.latestDiagnosis.healthStatus).label}
+                              {getHealthStatusMeta(live.latestDiagnosis.healthStatus, language).label}
                             </span>
                             {live.latestDiagnosis.problems.length > 0 && (
                               <span className="text-[var(--bst-ink-muted)] font-mono-tabular">
-                                · {live.latestDiagnosis.problems.length} issue
-                                {live.latestDiagnosis.problems.length > 1 ? "s" : ""}
+                                · {live.latestDiagnosis.problems.length}{" "}
+                                {live.latestDiagnosis.problems.length > 1
+                                  ? t.issuePlural
+                                  : t.issueSingular}
                               </span>
                             )}
                           </div>
@@ -764,7 +817,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                           </div>
                         </div>
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bst-accent)] whitespace-nowrap shrink-0">
-                          Details
+                          {t.details}
                           <ChevronUp className="w-4 h-4" />
                         </span>
                       </button>
@@ -786,7 +839,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                           </div>
                         </div>
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bst-accent)] whitespace-nowrap shrink-0">
-                          Open Dossier
+                          {t.openDossier}
                           <ChevronUp className="w-4 h-4" />
                         </span>
                       </button>
@@ -796,16 +849,17 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                     <div
                       role="tablist"
                       aria-label="Field inspection mode"
-                      className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-black/55 backdrop-blur-md border border-white/12"
+                      className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/55 backdrop-blur-md border border-white/12"
                     >
                       {(
                         [
-                          { id: "plants", label: "Plants", icon: Leaf },
-                          { id: "bamboo", label: "Bamboo", icon: Sprout },
-                          { id: "qr", label: "QR Plate", icon: QrCode },
+                          { id: "plants", label: t.modePlants, icon: Leaf },
+                          { id: "bamboo", label: t.modeBamboo, icon: Sprout },
+                          { id: "qr", label: t.modeQrPlate, icon: QrCode },
                         ] as const
                       ).map(({ id, label, icon: Icon }) => {
                         const active = activeMode === id;
+                        const shouldPulse = active && (id === "plants" || id === "bamboo");
                         return (
                           <button
                             key={id}
@@ -815,11 +869,17 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                             onClick={() => handleModeSwitch(id)}
                             className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                               active
-                                ? "bg-white text-[var(--bst-ink)] shadow-sm"
+                                ? `bg-white text-[var(--bst-ink)] shadow-sm ${
+                                    shouldPulse ? "bst-mode-active-pulse" : ""
+                                  }`
                                 : "text-white/80 hover:text-white"
                             }`}
                           >
-                            <Icon className="w-4 h-4 shrink-0" />
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${
+                                active && shouldPulse ? "text-[var(--bst-accent)]" : ""
+                              }`}
+                            />
                             <span>{label}</span>
                           </button>
                         );
@@ -828,38 +888,38 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                   </div>
                 </div>
 
-                {/* Docked Field Control Bar beneath Viewfinder (Thumb-accessible on mobile + clean console dock on desktop) */}
-                <div className="px-3 lg:px-0 py-2.5 lg:py-3 shrink-0 space-y-2.5 bg-[var(--bst-bg)]">
+                {/* Docked Field Control Bar beneath Viewfinder (fits cleanly on 360px+ iPhones with zero overflow) */}
+                <div className="relative px-3 lg:px-0 py-2.5 lg:py-3 shrink-0 space-y-2.5 bg-[var(--bst-bg)]">
                   {activeMode === "qr" ? (
-                    <form onSubmit={handleManualCodeSubmit} className="flex items-center gap-2">
+                    <form onSubmit={handleManualCodeSubmit} className="w-full flex items-center gap-1.5 sm:gap-2">
                       <input
                         type="text"
                         value={manualCodeInput}
                         onChange={(e) => setManualCodeInput(e.target.value)}
-                        placeholder="Type plate ID manually (e.g. BST-001)..."
-                        className="flex-1 min-h-[46px] px-3.5 py-2 text-sm rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink)] placeholder:text-[var(--bst-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--bst-accent)]"
+                        placeholder={t.manualQrPlaceholder}
+                        className="flex-1 min-w-0 min-h-[46px] px-3 py-2 text-sm rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink)] placeholder:text-[var(--bst-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--bst-accent)]"
                       />
                       <button
                         type="submit"
-                        className="min-h-[46px] px-4 py-2 rounded-xl bg-[var(--bst-accent)] hover:bg-[var(--bst-accent-hover)] text-[var(--bst-accent-fg)] text-sm font-semibold whitespace-nowrap cursor-pointer"
+                        className="shrink-0 min-h-[46px] px-3.5 py-2 rounded-xl bg-[var(--bst-accent)] hover:bg-[var(--bst-accent-hover)] text-[var(--bst-accent-fg)] text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
                       >
-                        Look Up
+                        {t.lookUp}
                       </button>
                       <button
                         type="button"
                         onClick={() => setQrModalOpen(true)}
                         aria-label="Open printable test QR plates"
-                        className="min-h-[46px] min-w-[46px] rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] hover:bg-[var(--bst-surface-muted)] text-[var(--bst-ink)] flex items-center justify-center cursor-pointer"
+                        className="shrink-0 min-h-[46px] w-[44px] sm:w-[46px] rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] hover:bg-[var(--bst-surface-muted)] text-[var(--bst-ink)] flex items-center justify-center cursor-pointer"
                       >
                         <Printer className="w-4 h-4" />
                       </button>
                     </form>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div className="w-full max-w-full flex items-center gap-1.5 sm:gap-2">
                       <button
                         type="button"
                         onClick={handlePrimaryLiveButton}
-                        className={`flex-1 min-h-[48px] px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`flex-1 min-w-0 min-h-[46px] px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                           isLiveConnected || isLiveConnecting
                             ? "bg-[var(--bst-critical)] hover:opacity-95 text-white"
                             : "bg-[var(--bst-accent)] hover:bg-[var(--bst-accent-hover)] text-[var(--bst-accent-fg)]"
@@ -867,19 +927,15 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                       >
                         {isLiveConnected ? (
                           <>
-                            <Square className="w-4 h-4 fill-current shrink-0" />
-                            <span>End Live Scan</span>
+                            <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                            <span className="truncate">{t.endScan}</span>
                           </>
                         ) : isLiveConnecting ? (
-                          <span>Connecting Live...</span>
+                          <span className="truncate">{t.connecting}</span>
                         ) : (
                           <>
                             <Video className="w-4 h-4 shrink-0" />
-                            <span>
-                              {activeMode === "bamboo"
-                                ? "Start Bamboo Check"
-                                : "Start Auto-React Scan"}
-                            </span>
+                            <span className="truncate">{t.startScan}</span>
                           </>
                         )}
                       </button>
@@ -889,35 +945,39 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                         onClick={live.toggleMicMute}
                         disabled={!isLiveConnected}
                         aria-label={live.isMicMuted ? "Unmute microphone" : "Mute microphone"}
-                        className={`min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center transition-colors disabled:opacity-45 cursor-pointer ${
+                        className={`shrink-0 min-h-[46px] w-[44px] sm:w-[48px] rounded-xl border flex items-center justify-center transition-colors disabled:opacity-45 cursor-pointer ${
                           live.isMicMuted
                             ? "border-[var(--bst-critical)] bg-rose-50 text-[var(--bst-critical)]"
                             : "border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink)] hover:bg-[var(--bst-surface-muted)]"
                         }`}
                       >
                         {live.isMicMuted ? (
-                          <MicOff className="w-5 h-5" />
+                          <MicOff className="w-4 h-4 sm:w-5 sm:h-5" />
                         ) : (
-                          <Mic className="w-5 h-5" />
+                          <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
                         )}
                       </button>
 
                       <button
                         type="button"
                         onClick={live.triggerManualInspect}
-                        disabled={!isLiveConnected}
-                        className="min-h-[48px] px-3.5 rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] hover:bg-[var(--bst-surface-muted)] disabled:opacity-45 text-xs sm:text-sm font-semibold text-[var(--bst-ink)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                        disabled={!isLiveConnected || live.isInspecting}
+                        className="shrink-0 min-h-[46px] px-2.5 sm:px-3.5 rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] hover:bg-[var(--bst-surface-muted)] disabled:opacity-45 text-xs sm:text-sm font-semibold text-[var(--bst-ink)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                       >
-                        <Sparkles className="w-4 h-4 text-[var(--bst-accent)] shrink-0" />
-                        <span>Inspect Now</span>
+                        {live.isInspecting ? (
+                          <Loader2 className="w-4 h-4 text-[var(--bst-accent)] animate-spin shrink-0" />
+                        ) : (
+                          <Sparkles className="w-4 h-4 text-[var(--bst-accent)] shrink-0" />
+                        )}
+                        <span>{live.isInspecting ? t.inspecting : t.inspectNow}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setSettingsOpen((o) => !o)}
-                        aria-label="Live session settings"
+                        aria-label={t.settingsTitle}
                         aria-expanded={settingsOpen}
-                        className={`min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                        className={`shrink-0 min-h-[46px] w-[44px] sm:w-[48px] rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
                           settingsOpen
                             ? "border-[var(--bst-accent)] bg-[var(--bst-surface-muted)] text-[var(--bst-accent)]"
                             : "border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink)] hover:bg-[var(--bst-surface-muted)]"
@@ -928,12 +988,26 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                     </div>
                   )}
 
-                  {/* Collapsible Session Options Bar (Reasoning Mode, Voice, Auto-React) */}
+                  {/* Floating Settings Popover on Mobile (never crushes viewfinder) / Inline Card on Desktop */}
                   {settingsOpen && activeMode !== "qr" && (
-                    <div className="p-4 rounded-2xl border border-[var(--bst-border)] bg-[var(--bst-surface)] space-y-3.5 text-xs shadow-sm max-h-[42dvh] overflow-y-auto">
+                    <div className="absolute bottom-full inset-x-3 mb-2 z-30 lg:static lg:inset-auto lg:mb-0 p-4 rounded-2xl border border-[var(--bst-border)] bg-[var(--bst-surface)] space-y-3.5 text-xs shadow-xl lg:shadow-sm max-h-[56dvh] overflow-y-auto">
+                      <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--bst-border)] lg:hidden">
+                        <span className="font-semibold text-sm text-[var(--bst-ink)]">
+                          {t.settingsTitle}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSettingsOpen(false)}
+                          aria-label="Close settings"
+                          className="min-h-[34px] min-w-[34px] rounded-lg hover:bg-[var(--bst-surface-muted)] flex items-center justify-center text-[var(--bst-ink)] cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--bst-ink)]">
-                          Live Reasoning Model
+                          {t.reasoningModelLabel}
                         </span>
                         <div className="inline-flex p-1 rounded-xl bg-[var(--bst-surface-muted)]">
                           <button
@@ -946,7 +1020,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                                   mode: activeMode,
                                   clump: activeMode === "bamboo" ? activeClump : null,
                                   modelMode: "fast",
-                                  voiceName,
+                                  language,
                                 });
                               }
                             }}
@@ -956,7 +1030,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                                 : "text-[var(--bst-ink-muted)]"
                             }`}
                           >
-                            Fast Live
+                            {t.fastLive}
                           </button>
                           <button
                             type="button"
@@ -968,7 +1042,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                                   mode: activeMode,
                                   clump: activeMode === "bamboo" ? activeClump : null,
                                   modelMode: "extended",
-                                  voiceName,
+                                  language,
                                 });
                               }
                             }}
@@ -978,53 +1052,55 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                                 : "text-[var(--bst-ink-muted)]"
                             }`}
                           >
-                            Extended Thinking
+                            {t.extendedThinking}
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--bst-ink)]">Voice Persona</span>
-                        <div className="flex flex-wrap gap-1">
-                          {VOICES.map((v) => (
-                            <button
-                              key={v}
-                              type="button"
-                              onClick={() => {
-                                if (voiceName === v) return;
-                                setVoiceName(v);
-                                if (isLiveConnected) {
-                                  void live.startSession({
-                                    mode: activeMode,
-                                    clump: activeMode === "bamboo" ? activeClump : null,
-                                    voiceName: v,
-                                    modelMode,
-                                  });
-                                }
-                              }}
-                              className={`min-h-[34px] px-2.5 py-1 rounded-lg font-medium border transition-colors whitespace-nowrap cursor-pointer ${
-                                voiceName === v
-                                  ? "border-[var(--bst-accent)] bg-[var(--bst-accent)] text-white"
-                                  : "border-[var(--bst-border)] bg-[var(--bst-surface)] text-[var(--bst-ink-muted)] hover:text-[var(--bst-ink)]"
-                              }`}
-                            >
-                              {v}
-                            </button>
-                          ))}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--bst-border)]">
+                        <div>
+                          <div className="font-semibold text-[var(--bst-ink)]">
+                            {t.languageSettingLabel}
+                          </div>
+                          <div className="text-[var(--bst-ink-muted)]">{t.languageSettingHint}</div>
+                        </div>
+                        <div className="inline-flex p-1 rounded-xl bg-[var(--bst-surface-muted)]">
+                          <button
+                            type="button"
+                            onClick={() => handleLanguageSwitch("en")}
+                            className={`min-h-[34px] px-3 py-1 rounded-lg font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                              language === "en"
+                                ? "bg-[var(--bst-surface)] text-[var(--bst-ink)] shadow-xs"
+                                : "text-[var(--bst-ink-muted)]"
+                            }`}
+                          >
+                            {t.languageEnglish}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleLanguageSwitch("fil")}
+                            className={`min-h-[34px] px-3 py-1 rounded-lg font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                              language === "fil"
+                                ? "bg-[var(--bst-surface)] text-[var(--bst-ink)] shadow-xs"
+                                : "text-[var(--bst-ink-muted)]"
+                            }`}
+                          >
+                            {t.languageFilipino}
+                          </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-3 pt-1 border-t border-[var(--bst-border)]">
+                      <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--bst-border)]">
                         <div>
                           <div className="font-semibold text-[var(--bst-ink)]">
                             {activeMode === "bamboo"
-                              ? "Auto-React to Bamboo"
-                              : "Auto-React to Plants"}
+                              ? t.autoReactBambooTitle
+                              : t.autoReactPlantsTitle}
                           </div>
                           <div className="text-[var(--bst-ink-muted)]">
                             {activeMode === "bamboo"
-                              ? "Starts speaking automatically when bamboo is spotted; ignores everything else."
-                              : "Starts speaking automatically when a plant is spotted; ignores everything else."}
+                              ? t.autoReactBambooHint
+                              : t.autoReactPlantsHint}
                           </div>
                         </div>
                         <button
@@ -1038,7 +1114,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                               void live.startSession({
                                 mode: activeMode,
                                 clump: activeMode === "bamboo" ? activeClump : null,
-                                voiceName,
+                                language,
                                 modelMode,
                                 autoReactEnabled: next,
                               });
@@ -1050,13 +1126,13 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                               : "bg-[var(--bst-surface-muted)] text-[var(--bst-ink-muted)]"
                           }`}
                         >
-                          {autoReactEnabled ? "On" : "Off"}
+                          {autoReactEnabled ? t.toggleOn : t.toggleOff}
                         </button>
                       </div>
 
                       {isLiveConnected && (
                         <p className="text-[11px] text-[var(--bst-ink-muted)]">
-                          Voice and model switches reconnect seamlessly while keeping your camera live.
+                          {t.settingsReconnectNote}
                         </p>
                       )}
                     </div>
@@ -1071,6 +1147,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                     {scannedClump ? (
                       <ClumpDossierCard
                         clump={scannedClump}
+                        language={language}
                         onInspectLive={handleInspectClumpLive}
                         onLoadPhotoIntoScanner={handleLoadClumpPhotoIntoLive}
                       />
@@ -1078,14 +1155,14 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                       <div className="py-10 text-center space-y-3">
                         <AlertTriangle className="w-8 h-8 mx-auto text-[var(--bst-warn)]" />
                         <h2 className="font-display text-lg font-semibold text-[var(--bst-ink)]">
-                          Unregistered Aluminum Plate
+                          {t.unregisteredPlate}
                         </h2>
                         <p className="text-sm text-[var(--bst-ink-muted)]">
-                          Decoded ID{" "}
+                          {t.decodedIdPrefix}{" "}
                           <span className="font-mono-tabular font-semibold text-[var(--bst-ink)]">
                             {unmatchedQrCode}
                           </span>{" "}
-                          was not found in <span className="font-mono-tabular">clumps.json</span>.
+                          {t.notFoundInRegistry}
                         </p>
                         <div className="flex flex-wrap justify-center gap-2 pt-2">
                           <button
@@ -1096,14 +1173,14 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                             }}
                             className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--bst-accent)] text-white text-sm font-semibold cursor-pointer"
                           >
-                            Run Unlinked Bamboo Check
+                            {t.runUnlinkedBambooCheck}
                           </button>
                           <button
                             type="button"
                             onClick={() => setQrModalOpen(true)}
                             className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--bst-border)] text-sm font-semibold text-[var(--bst-ink)] cursor-pointer"
                           >
-                            View Test QR Codes
+                            {t.viewTestQrCodes}
                           </button>
                         </div>
                       </div>
@@ -1112,24 +1189,24 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                         <div className="space-y-2 text-center">
                           <QrCode className="w-8 h-8 mx-auto text-[var(--bst-accent)]" />
                           <h2 className="font-display text-xl font-semibold text-[var(--bst-ink)]">
-                            Scan an Outgrower Clump Plate
+                            {t.scanOutgrowerPlateTitle}
                           </h2>
                           <p className="text-sm text-[var(--bst-ink-muted)] max-w-sm mx-auto leading-relaxed">
-                            Point your camera at any laser-etched aluminum QR tag (short ID or full URL) to load its latest photo, harvesting readiness, and problem history.
+                            {t.scanOutgrowerPlateBody}
                           </p>
                         </div>
 
                         <div className="pt-4 border-t border-[var(--bst-border)] space-y-2.5">
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-semibold text-[var(--bst-ink)]">
-                              Quick Test Plates ({clumps.length})
+                              {t.quickTestPlates} ({clumps.length})
                             </span>
                             <button
                               type="button"
                               onClick={() => setQrModalOpen(true)}
                               className="font-semibold text-[var(--bst-accent)] hover:underline cursor-pointer"
                             >
-                              Print All Plates
+                              {t.printAllPlates}
                             </button>
                           </div>
                           <div className="divide-y divide-[var(--bst-border)]">
@@ -1149,7 +1226,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                                   </div>
                                 </div>
                                 <span className="text-xs font-medium text-[var(--bst-accent)] shrink-0">
-                                  Open
+                                  {t.openAction}
                                 </span>
                               </button>
                             ))}
@@ -1163,6 +1240,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                     diagnosis={live.latestDiagnosis}
                     transcript={live.transcript}
                     liveMode={activeMode}
+                    language={language}
                     isConnected={isLiveConnected}
                     isAiThinking={live.isAiThinking}
                     isSaved={latestIsSaved}
@@ -1181,6 +1259,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
           <ClumpsDirectoryView
             clumps={clumps}
             loading={clumpsLoading}
+            language={language}
             onInspectLive={handleInspectClumpLive}
             onLoadPhotoIntoScanner={handleLoadClumpPhotoIntoLive}
             onOpenPrintModal={() => setQrModalOpen(true)}
@@ -1190,6 +1269,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
         {activeTab === "log" && (
           <FieldLogView
             entries={fieldLog}
+            language={language}
             onToggleEntryAction={handleToggleLogAction}
             onDeleteEntry={handleDeleteLogEntry}
           />
@@ -1222,6 +1302,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                 scannedClump ? (
                   <ClumpDossierCard
                     clump={scannedClump}
+                    language={language}
                     onInspectLive={handleInspectClumpLive}
                     onLoadPhotoIntoScanner={handleLoadClumpPhotoIntoLive}
                   />
@@ -1229,11 +1310,9 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                   <div className="py-6 text-center space-y-3">
                     <AlertTriangle className="w-8 h-8 mx-auto text-[var(--bst-warn)]" />
                     <h2 className="font-display text-lg font-semibold text-[var(--bst-ink)]">
-                      Plate {unmatchedQrCode} Not Found
+                      {unmatchedQrCode} · {t.plateNotFoundTitle}
                     </h2>
-                    <p className="text-sm text-[var(--bst-ink-muted)]">
-                      Add this clump ID to <span className="font-mono-tabular">public/clumps/clumps.json</span> or run a live Bamboo inspection directly.
-                    </p>
+                    <p className="text-sm text-[var(--bst-ink-muted)]">{t.plateNotFoundBody}</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -1243,7 +1322,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                       }}
                       className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[var(--bst-accent)] text-white text-sm font-semibold cursor-pointer"
                     >
-                      Inspect in Bamboo Mode
+                      {t.inspectInBambooMode}
                     </button>
                   </div>
                 ) : null
@@ -1252,6 +1331,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
                   diagnosis={live.latestDiagnosis}
                   transcript={live.transcript}
                   liveMode={activeMode}
+                  language={language}
                   isConnected={isLiveConnected}
                   isAiThinking={live.isAiThinking}
                   isSaved={latestIsSaved}
@@ -1274,9 +1354,9 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
         <div className="grid grid-cols-3 h-[56px] items-center">
           {(
             [
-              { id: "scanner", label: "Scanner", icon: Camera },
-              { id: "clumps", label: "Clumps & QR", icon: QrCode },
-              { id: "log", label: "Field Log", icon: BookOpen },
+              { id: "scanner", label: t.navScanner, icon: Camera },
+              { id: "clumps", label: t.navClumps, icon: QrCode },
+              { id: "log", label: t.navFieldLog, icon: BookOpen },
             ] as const
           ).map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
@@ -1303,6 +1383,7 @@ export const BSTFieldDiagnostic: React.FC<BSTFieldDiagnosticProps> = ({
       <TestQrPlatesModal
         open={qrModalOpen}
         clumps={clumps}
+        language={language}
         onClose={() => setQrModalOpen(false)}
         onSimulateScan={(clumpId) => {
           setActiveTab("scanner");

@@ -1,19 +1,23 @@
 import React, { useMemo, useState } from "react";
 import { Check, ClipboardCheck, Copy, Sprout, Trash2 } from "lucide-react";
-import { PlantDiagnosis } from "../types";
+import { getStrings } from "../i18n";
+import { AppLanguage, PlantDiagnosis } from "../types";
 import { getHealthStatusMeta } from "./DiagnosisPanel";
 
 interface FieldLogViewProps {
   entries: PlantDiagnosis[];
+  language: AppLanguage;
   onToggleEntryAction: (entryId: string, actionId: string) => void;
   onDeleteEntry: (entryId: string) => void;
 }
 
 export const FieldLogView: React.FC<FieldLogViewProps> = ({
   entries,
+  language,
   onToggleEntryAction,
   onDeleteEntry,
 }) => {
+  const t = getStrings(language);
   const [filter, setFilter] = useState<"all" | "bamboo" | "plants" | "problems">("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -28,17 +32,17 @@ export const FieldLogView: React.FC<FieldLogViewProps> = ({
 
   const handleCopyReport = async (entry: PlantDiagnosis) => {
     const lines = [
-      `BST Field Diagnostic Report — ${entry.commonName} (${entry.scientificName || "N/A"})`,
+      `BST Field Diagnostic — ${entry.commonName} (${entry.scientificName || "N/A"})`,
       entry.clumpId ? `Clump ID: ${entry.clumpId}` : null,
       entry.plotLabel ? `Location: ${entry.plotLabel}` : null,
       `Date: ${new Date(entry.capturedAt).toLocaleString()}`,
-      `Health Status: ${getHealthStatusMeta(entry.healthStatus).label}`,
+      `Health Status: ${getHealthStatusMeta(entry.healthStatus, language).label}`,
       `Summary: ${entry.healthSummary}`,
       entry.problems.length > 0
-        ? `Problems:\n${entry.problems.map((p) => `- [${p.severity}] ${p.title}: ${p.visualEvidence}`).join("\n")}`
-        : "Problems: None detected",
+        ? `${t.detectedProblems}:\n${entry.problems.map((p) => `- [${p.severity}] ${p.title}: ${p.visualEvidence}`).join("\n")}`
+        : `${t.detectedProblems}: None`,
       entry.recommendedActions.length > 0
-        ? `Recommended Actions:\n${entry.recommendedActions.map((a) => `- [${a.priority}] ${a.completed ? "(Done) " : ""}${a.action}`).join("\n")}`
+        ? `${t.recommendedActions}:\n${entry.recommendedActions.map((a) => `- [${a.priority}] ${a.completed ? "(Done) " : ""}${a.action}`).join("\n")}`
         : null,
     ]
       .filter(Boolean)
@@ -58,20 +62,18 @@ export const FieldLogView: React.FC<FieldLogViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold text-[var(--bst-ink)]">
-            Field Inspection Log
+            {t.fieldLogTitle}
           </h1>
-          <p className="text-sm text-[var(--bst-ink-muted)] mt-1">
-            Saved live bamboo checks and plant scans stored locally on this device.
-          </p>
+          <p className="text-sm text-[var(--bst-ink-muted)] mt-1">{t.fieldLogSubtitle}</p>
         </div>
 
         <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bst-surface-muted)] overflow-x-auto">
           {(
             [
-              ["all", "All"],
-              ["bamboo", "Bamboo"],
-              ["plants", "Plants"],
-              ["problems", "Problems"],
+              ["all", t.filterAll],
+              ["bamboo", t.modeBamboo],
+              ["plants", t.modePlants],
+              ["problems", t.filterProblems],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -94,16 +96,16 @@ export const FieldLogView: React.FC<FieldLogViewProps> = ({
         <div className="py-14 px-6 text-center border border-[var(--bst-border)] rounded-2xl bg-[var(--bst-surface)] space-y-2">
           <Sprout className="w-7 h-7 mx-auto text-[var(--bst-ink-muted)]" />
           <p className="font-display text-lg font-medium text-[var(--bst-ink)]">
-            No saved field inspections yet
+            {t.noSavedInspections}
           </p>
           <p className="text-sm text-[var(--bst-ink-muted)] max-w-md mx-auto">
-            Run a live scan in Bamboo or Plants mode and tap Save to record snapshots, health verdicts, and action checklists here.
+            {t.noSavedInspectionsHint}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filtered.map((entry) => {
-            const statusMeta = getHealthStatusMeta(entry.healthStatus);
+            const statusMeta = getHealthStatusMeta(entry.healthStatus, language);
             return (
               <article
                 key={entry.id}
@@ -132,7 +134,7 @@ export const FieldLogView: React.FC<FieldLogViewProps> = ({
                             <span aria-hidden="true">·</span>
                           </>
                         )}
-                        <span>{entry.mode === "bamboo" ? "Bamboo" : "Plant"}</span>
+                        <span>{entry.mode === "bamboo" ? t.modeBamboo : t.modePlants}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono-tabular">
                           {new Date(entry.capturedAt).toLocaleDateString()}
@@ -162,7 +164,7 @@ export const FieldLogView: React.FC<FieldLogViewProps> = ({
                   {entry.recommendedActions.length > 0 && (
                     <div className="pt-3 border-t border-[var(--bst-border)] space-y-1.5">
                       <div className="text-xs font-semibold text-[var(--bst-ink)]">
-                        Field Action Checklist
+                        {t.fieldActionChecklist}
                       </div>
                       {entry.recommendedActions.map((act) => (
                         <button
@@ -206,12 +208,12 @@ export const FieldLogView: React.FC<FieldLogViewProps> = ({
                       {copiedId === entry.id ? (
                         <>
                           <ClipboardCheck className="w-3.5 h-3.5 text-[var(--bst-healthy)]" />
-                          Report Copied
+                          {t.reportCopied}
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          Copy Report
+                          {t.copyReport}
                         </>
                       )}
                     </button>

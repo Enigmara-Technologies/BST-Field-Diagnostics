@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 import { Calendar, Camera, MapPin, Sprout, User, Video } from "lucide-react";
-import { ClumpRecord } from "../types";
+import { getStrings } from "../i18n";
+import { AppLanguage, ClumpRecord } from "../types";
 
 interface ClumpDossierCardProps {
   clump: ClumpRecord;
+  language: AppLanguage;
   onInspectLive: (clump: ClumpRecord) => void;
   onLoadPhotoIntoScanner?: (photoUrl: string, clump: ClumpRecord) => void;
   compact?: boolean;
 }
 
-function formatShortDate(iso: string | null | undefined): string {
-  if (!iso) return "None recorded";
+function formatShortDate(iso: string | null | undefined, emptyLabel: string): string {
+  if (!iso) return emptyLabel;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString(undefined, {
@@ -32,30 +34,36 @@ function getClumpAge(plantedDate: string): string {
   return `${years} yrs`;
 }
 
-function getHarvestStatusDisplay(status: ClumpRecord["harvestInfo"]["status"]): {
+function getHarvestStatusDisplay(
+  status: ClumpRecord["harvestInfo"]["status"],
+  language: AppLanguage
+): {
   label: string;
   colorClass: string;
 } {
+  const t = getStrings(language);
   switch (status) {
     case "Ready":
-      return { label: "● Harvest Ready", colorClass: "text-[var(--bst-healthy)]" };
+      return { label: t.harvestReady, colorClass: "text-[var(--bst-healthy)]" };
     case "Monitoring":
-      return { label: "▲ Monitoring", colorClass: "text-[var(--bst-warn)]" };
+      return { label: t.harvestMonitoring, colorClass: "text-[var(--bst-warn)]" };
     case "Resting":
-      return { label: "✖ Harvest Hold", colorClass: "text-[var(--bst-critical)]" };
+      return { label: t.harvestHold, colorClass: "text-[var(--bst-critical)]" };
     default:
-      return { label: "● Establishing", colorClass: "text-[var(--bst-ink-muted)]" };
+      return { label: t.harvestEstablishing, colorClass: "text-[var(--bst-ink-muted)]" };
   }
 }
 
 export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
   clump,
+  language,
   onInspectLive,
   onLoadPhotoIntoScanner,
   compact = false,
 }) => {
+  const t = getStrings(language);
   const [imgFailed, setImgFailed] = useState(false);
-  const harvestDisplay = getHarvestStatusDisplay(clump.harvestInfo.status);
+  const harvestDisplay = getHarvestStatusDisplay(clump.harvestInfo.status, language);
   const openProblems = clump.problemHistory.filter((p) => p.status !== "Resolved");
 
   return (
@@ -75,7 +83,7 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
               ·
             </span>
             <span className="font-sans font-normal text-[var(--bst-ink-muted)]">
-              Age {getClumpAge(clump.plantedDate)}
+              {t.agePrefix} {getClumpAge(clump.plantedDate)}
             </span>
           </div>
           <span className={`font-medium whitespace-nowrap ${harvestDisplay.colorClass}`}>
@@ -101,7 +109,7 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 shrink-0" />
-            Planted {formatShortDate(clump.plantedDate)}
+            {t.plantedPrefix} {formatShortDate(clump.plantedDate, t.noneRecorded)}
           </span>
         </div>
       </div>
@@ -114,7 +122,7 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
           className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[var(--bst-accent)] hover:bg-[var(--bst-accent-hover)] text-[var(--bst-accent-fg)] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors active:scale-[0.99] whitespace-nowrap cursor-pointer"
         >
           <Video className="w-4 h-4 shrink-0" />
-          Inspect Clump Live
+          {t.inspectClumpLive}
         </button>
         {onLoadPhotoIntoScanner && clump.lastPhoto?.url && !imgFailed && (
           <button
@@ -123,7 +131,7 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
             className="min-h-[46px] px-3.5 py-2.5 rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] hover:bg-[var(--bst-surface-muted)] text-[var(--bst-ink)] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
           >
             <Camera className="w-4 h-4 shrink-0" />
-            Test Photo Live
+            {t.testPhotoLive}
           </button>
         )}
       </div>
@@ -132,9 +140,9 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
       {clump.lastPhoto && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-[var(--bst-ink-muted)]">
-            <span className="font-medium text-[var(--bst-ink)]">Last Recorded Photo</span>
+            <span className="font-medium text-[var(--bst-ink)]">{t.lastRecordedPhoto}</span>
             <span className="font-mono-tabular">
-              {formatShortDate(clump.lastPhoto.capturedAt)}
+              {formatShortDate(clump.lastPhoto.capturedAt, t.noneRecorded)}
             </span>
           </div>
           <div className="relative overflow-hidden rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface-muted)] aspect-[4/3]">
@@ -150,11 +158,7 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
               <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-[var(--bst-ink-muted)]">
                 <Sprout className="w-7 h-7 mb-2 opacity-60" />
                 <p className="text-xs font-medium text-[var(--bst-ink)]">
-                  No image found at {clump.lastPhoto.url}
-                </p>
-                <p className="text-[11px] mt-1">
-                  Drop <span className="font-mono-tabular">{clump.clumpId}.jpg</span> into{" "}
-                  <span className="font-mono-tabular">public/clumps/images/</span> to auto-match.
+                  {clump.lastPhoto.url}
                 </p>
               </div>
             )}
@@ -170,7 +174,7 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
       {/* Harvesting overview */}
       <div className="pt-4 border-t border-[var(--bst-border)] space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[var(--bst-ink)]">Harvesting Overview</h3>
+          <h3 className="text-sm font-semibold text-[var(--bst-ink)]">{t.harvestingOverview}</h3>
           <span className="text-xs text-[var(--bst-ink-muted)]">
             {clump.harvestInfo.nextHarvestWindow}
           </span>
@@ -178,19 +182,19 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
 
         <div className="grid grid-cols-3 gap-3 py-2.5 border-y border-[var(--bst-border)]">
           <div>
-            <div className="text-[11px] text-[var(--bst-ink-muted)]">Mature Culms</div>
+            <div className="text-[11px] text-[var(--bst-ink-muted)]">{t.matureCulms}</div>
             <div className="font-mono-tabular text-lg font-semibold text-[var(--bst-ink)] mt-0.5">
               {clump.harvestInfo.matureCulms}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--bst-ink-muted)]">Harvestable</div>
+            <div className="text-[11px] text-[var(--bst-ink-muted)]">{t.harvestable}</div>
             <div className="font-mono-tabular text-lg font-semibold text-[var(--bst-accent)] mt-0.5">
               {clump.harvestInfo.harvestableCulms}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[var(--bst-ink-muted)]">Last Yield</div>
+            <div className="text-[11px] text-[var(--bst-ink-muted)]">{t.lastYield}</div>
             <div className="font-mono-tabular text-lg font-semibold text-[var(--bst-ink)] mt-0.5">
               {clump.harvestInfo.lastHarvestCulms}
             </div>
@@ -199,8 +203,8 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
 
         <div className="text-xs text-[var(--bst-ink-muted)] space-y-1">
           <p>
-            <span className="font-medium text-[var(--bst-ink)]">Last harvest:</span>{" "}
-            {formatShortDate(clump.harvestInfo.lastHarvestDate)}
+            <span className="font-medium text-[var(--bst-ink)]">{t.lastHarvestPrefix}</span>{" "}
+            {formatShortDate(clump.harvestInfo.lastHarvestDate, t.noneRecorded)}
           </p>
           <p className="leading-relaxed">{clump.harvestInfo.notes}</p>
         </div>
@@ -209,27 +213,25 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
       {/* Problem & treatment history */}
       <div className="pt-4 border-t border-[var(--bst-border)] space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[var(--bst-ink)]">Problem History</h3>
+          <h3 className="text-sm font-semibold text-[var(--bst-ink)]">{t.problemHistory}</h3>
           <span className="text-xs font-mono-tabular text-[var(--bst-ink-muted)]">
             {openProblems.length > 0
-              ? `${openProblems.length} active`
-              : `${clump.problemHistory.length} logged`}
+              ? `${openProblems.length} ${t.activeIssuesSuffix}`
+              : `${clump.problemHistory.length} ${t.loggedSuffix}`}
           </span>
         </div>
 
         {clump.problemHistory.length === 0 ? (
-          <p className="text-xs text-[var(--bst-ink-muted)] py-2">
-            No health issues recorded for this clump.
-          </p>
+          <p className="text-xs text-[var(--bst-ink-muted)] py-2">{t.noHealthIssues}</p>
         ) : (
           <div className="divide-y divide-[var(--bst-border)]">
             {(compact ? clump.problemHistory.slice(0, 3) : clump.problemHistory).map((entry) => {
               const severityText =
                 entry.severity === "high"
-                  ? "✖ High"
+                  ? t.severityHigh
                   : entry.severity === "moderate"
-                    ? "▲ Moderate"
-                    : "● Low";
+                    ? t.severityModerate
+                    : t.severityLow;
               const severityClass =
                 entry.severity === "high"
                   ? "text-[var(--bst-critical)]"
@@ -240,15 +242,13 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
               return (
                 <div key={entry.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="text-sm font-medium text-[var(--bst-ink)]">
-                      {entry.title}
-                    </div>
+                    <div className="text-sm font-medium text-[var(--bst-ink)]">{entry.title}</div>
                     <span className={`text-xs font-medium shrink-0 ${severityClass}`}>
                       {severityText}
                     </span>
                   </div>
                   <div className="text-[11px] text-[var(--bst-ink-muted)] flex items-center gap-2 font-mono-tabular">
-                    <span>{formatShortDate(entry.date)}</span>
+                    <span>{formatShortDate(entry.date, t.noneRecorded)}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-sans">{entry.status}</span>
                   </div>
@@ -257,7 +257,7 @@ export const ClumpDossierCard: React.FC<ClumpDossierCardProps> = ({
                   </p>
                   {entry.actionTaken && (
                     <p className="text-xs text-[var(--bst-ink)] leading-relaxed pt-0.5">
-                      <span className="text-[var(--bst-ink-muted)]">Action:</span>{" "}
+                      <span className="text-[var(--bst-ink-muted)]">{t.actionTakenPrefix}</span>{" "}
                       {entry.actionTaken}
                     </p>
                   )}

@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Printer, QrCode, X } from "lucide-react";
-import { ClumpRecord } from "../types";
+import { getStrings } from "../i18n";
+import { AppLanguage, ClumpRecord } from "../types";
 import { BstLogoMark } from "./BstLogoMark";
 
 interface TestQrPlatesModalProps {
   open: boolean;
   clumps: ClumpRecord[];
+  language: AppLanguage;
   onClose: () => void;
   onSimulateScan: (clumpId: string) => void;
 }
@@ -18,9 +20,11 @@ interface TestQrPlatesModalProps {
 export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
   open,
   clumps,
+  language,
   onClose,
   onSimulateScan,
 }) => {
+  const t = getStrings(language);
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
   const [encodeAsUrl, setEncodeAsUrl] = useState(false);
 
@@ -66,7 +70,7 @@ export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
       className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label="Printable Test QR Plates"
+      aria-label={t.qrModalTitle}
     >
       <div
         id="bst-print-qr-sheet"
@@ -76,11 +80,9 @@ export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
         <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[var(--bst-border)] no-print">
           <div>
             <h2 className="font-display text-lg font-semibold text-[var(--bst-ink)]">
-              Printable Test QR Plates
+              {t.qrModalTitle}
             </h2>
-            <p className="text-xs text-[var(--bst-ink-muted)] mt-0.5">
-              Error Correction Level H (30%) for outdoor aluminum etching. Print or scan directly from screen.
-            </p>
+            <p className="text-xs text-[var(--bst-ink-muted)] mt-0.5">{t.qrModalSubtitle}</p>
           </div>
           <button
             type="button"
@@ -104,7 +106,7 @@ export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
                   : "text-[var(--bst-ink-muted)]"
               }`}
             >
-              Short ID (BST-001)
+              {t.shortIdLabel}
             </button>
             <button
               type="button"
@@ -115,7 +117,7 @@ export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
                   : "text-[var(--bst-ink-muted)]"
               }`}
             >
-              Full URL (bst.app/c/...)
+              {t.fullUrlLabel}
             </button>
           </div>
 
@@ -125,7 +127,7 @@ export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
             className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--bst-accent)] hover:bg-[var(--bst-accent-hover)] text-[var(--bst-accent-fg)] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" />
-            Print Plates
+            {t.printPlates}
           </button>
         </div>
 
@@ -152,7 +154,6 @@ export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
                       </div>
                     </div>
                   </div>
-                  {/* Simulated rivet hole markers for physical aluminum plate alignment */}
                   <span
                     aria-hidden="true"
                     className="w-2.5 h-2.5 rounded-full border border-[var(--bst-border)] bg-[var(--bst-surface)] mt-1"
@@ -195,7 +196,7 @@ export const TestQrPlatesModal: React.FC<TestQrPlatesModalProps> = ({
                   }}
                   className="no-print w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--bst-border)] bg-[var(--bst-surface)] hover:bg-[var(--bst-surface-muted)] text-xs font-semibold text-[var(--bst-ink)] transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  Load {clump.clumpId} Dossier Now
+                  {t.loadClumpDossierPrefix} {clump.clumpId} {t.loadClumpDossierSuffix}
                 </button>
               </div>
             );
