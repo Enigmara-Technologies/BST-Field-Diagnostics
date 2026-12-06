@@ -66,33 +66,33 @@ interface ClientInitMessage {
 }
 
 const EN_OPENING_GREETINGS = [
-  "Hi, this is BST Nexus. What would you like to do?",
-  "Hello! BST Nexus here. What would you like to check today?",
-  "Hey there, this is BST Nexus. Ready whenever you are — what are we looking at?",
-  "Good day! BST Nexus on the line. How can I help you in the field today?",
-  "Hi! This is BST Nexus. Point your camera at a plant or bamboo, or tell me what you'd like to do.",
-  "Welcome back! BST Nexus here — what would you like to inspect first?",
-  "Hello! You're connected to BST Nexus. What can we check together today?",
-  "Hi there! BST Nexus ready to help. Show me what's in front of you or ask away.",
-  "Hey! This is BST Nexus. Would you like to check a plant's health, or look over a bamboo clump?",
-  "Greetings from BST Nexus! What would you like to inspect right now?",
-  "Hi! BST Nexus is live and listening. What would you like to do?",
-  "Hello from BST Nexus! Just aim your camera or let me know how I can help today.",
+  "Hi, this is B-S-T Nexus. What would you like to do?",
+  "Hello! B-S-T Nexus here. What would you like to check today?",
+  "Hey there, this is B-S-T Nexus. Ready whenever you are — what are we looking at?",
+  "Good day! B-S-T Nexus on the line. How can I help you in the field today?",
+  "Hi! This is B-S-T Nexus. Point your camera at a plant or bamboo, or tell me what you'd like to do.",
+  "Welcome back! B-S-T Nexus here — what would you like to inspect first?",
+  "Hello! You're connected to B-S-T Nexus. What can we check together today?",
+  "Hi there! B-S-T Nexus ready to help. Show me what's in front of you or ask away.",
+  "Hey! This is B-S-T Nexus. Would you like to check a plant's health, or look over a bamboo clump?",
+  "Greetings from B-S-T Nexus! What would you like to inspect right now?",
+  "Hi! B-S-T Nexus is live and listening. What would you like to do?",
+  "Hello from B-S-T Nexus! Just aim your camera or let me know how I can help today.",
 ];
 
 const FIL_OPENING_GREETINGS = [
-  "Kumusta! Ito ang BST Nexus. Ano ang gusto mong gawin?",
-  "Magandang araw! BST Nexus ito. Ano ang susuriin natin ngayon?",
-  "Hi! Handa na ang BST Nexus. Ano ang gusto mong tingnan natin?",
-  "Kumusta ka! Ito ang BST Nexus, kasama mo sa field. Paano ako makakatulong ngayon?",
-  "Magandang araw! Nakakonekta ka sa BST Nexus. Itutok lang ang kamera sa halaman o kawayan, o sabihin kung ano ang kailangan mo.",
-  "Hi! BST Nexus ito — ano ang una nating susuriin ngayon?",
-  "Kumusta! Live na ang BST Nexus. Gusto mo bang suriin ang kalusugan ng kawayan o ng isang halaman?",
-  "Magandang araw mula sa BST Nexus! Sabihin mo lang o itutok ang kamera sa gusto mong ipasuri.",
-  "Hello! Ito ang BST Nexus. Handa na akong tumulong — ano ang gagawin natin?",
-  "Kumusta! Nandito na ang BST Nexus. Ano ang gusto mong tingnan o itanong ngayon?",
-  "Hi! Buhay at nakikinig na ang BST Nexus. Ano ang gusto mong gawin natin?",
-  "Magandang araw! BST Nexus ang kausap mo. Itutok lang ang kamera o magtanong kahit kailan.",
+  "Kumusta! Ito ang B-S-T Nexus. Ano ang gusto mong gawin?",
+  "Magandang araw! B-S-T Nexus ito. Ano ang susuriin natin ngayon?",
+  "Hi! Handa na ang B-S-T Nexus. Ano ang gusto mong tingnan natin?",
+  "Kumusta ka! Ito ang B-S-T Nexus, kasama mo sa field. Paano ako makakatulong ngayon?",
+  "Magandang araw! Nakakonekta ka sa B-S-T Nexus. Itutok lang ang kamera sa halaman o kawayan, o sabihin kung ano ang kailangan mo.",
+  "Hi! B-S-T Nexus ito — ano ang una nating susuriin ngayon?",
+  "Kumusta! Live na ang B-S-T Nexus. Gusto mo bang suriin ang kalusugan ng kawayan o ng isang halaman?",
+  "Magandang araw mula sa B-S-T Nexus! Sabihin mo lang o itutok ang kamera sa gusto mong ipasuri.",
+  "Hello! Ito ang B-S-T Nexus. Handa na akong tumulong — ano ang gagawin natin?",
+  "Kumusta! Nandito na ang B-S-T Nexus. Ano ang gusto mong tingnan o itanong ngayon?",
+  "Hi! Buhay at nakikinig na ang B-S-T Nexus. Ano ang gusto mong gawin natin?",
+  "Magandang araw! B-S-T Nexus ang kausap mo. Itutok lang ang kamera o magtanong kahit kailan.",
 ];
 
 function buildOpeningGreetingInstruction(
@@ -104,16 +104,16 @@ function buildOpeningGreetingInstruction(
     const base =
       FIL_OPENING_GREETINGS[Math.floor(Math.random() * FIL_OPENING_GREETINGS.length)];
     if (mode === "bamboo" && clumpContext) {
-      return `Magsalita kaagad ngayon sa natural at magiliw na Filipino: sabihin nang maikli ang "${base}" at idagdag na nakahanda na ang tala ng Kumpol ${clumpContext.clumpId} (${clumpContext.speciesCommon}). Huwag maghintay — magsalita kaagad sa 1 hanggang 2 maikling pangungusap.`;
+      return `Magsalita kaagad ngayon sa natural at magiliw na Filipino: sabihin nang maikli ang "${base}" (bigkasin nang malinaw ang bawat titik na "B, S, T" — "Bee-Ess-Tee" na may malinaw na "T" bago ang "Nexus") at idagdag na nakahanda na ang tala ng Kumpol ${clumpContext.clumpId} (${clumpContext.speciesCommon}). Huwag maghintay — magsalita kaagad sa 1 hanggang 2 maikling pangungusap.`;
     }
-    return `Magsalita kaagad ngayon sa natural at magiliw na Filipino bilang BST Nexus: batiin ang user nang parang "${base}" (1 hanggang 2 maikling pangungusap lamang). Huwag munang mag-diagnose hangga't walang malinaw na ${mode === "bamboo" ? "kawayan" : "halaman"} sa kamera.`;
+    return `Magsalita kaagad ngayon sa natural at magiliw na Filipino: batiin ang user nang parang "${base}" (bigkasin nang malinaw ang bawat titik na "B, S, T" — "Bee-Ess-Tee" na may malinaw na "T" bago ang "Nexus", huwag "BS" o "BSD"). 1 hanggang 2 maikling pangungusap lamang. Huwag munang mag-diagnose hangga't walang malinaw na ${mode === "bamboo" ? "kawayan" : "halaman"} sa kamera.`;
   }
 
   const base = EN_OPENING_GREETINGS[Math.floor(Math.random() * EN_OPENING_GREETINGS.length)];
   if (mode === "bamboo" && clumpContext) {
-    return `Speak out loud right now in a warm, friendly tone as BST Nexus: greet the user naturally like "${base}" and briefly note that Clump ${clumpContext.clumpId} (${clumpContext.speciesCommon}) is loaded and ready to inspect. Keep it to 1-2 short sentences.`;
+    return `Speak out loud right now in a warm, friendly tone: greet the user naturally like "${base}" (clearly enunciate all three letters "B, S, T" as "Bee-Ess-Tee" with a crisp "T" and tiny pause before "Nexus", never "BS") and briefly note that Clump ${clumpContext.clumpId} (${clumpContext.speciesCommon}) is loaded and ready to inspect. Keep it to 1-2 short sentences.`;
   }
-  return `Speak out loud right now in a warm, friendly tone as BST Nexus: greet the user naturally like "${base}" (1-2 short sentences only). Do not diagnose non-plant background objects yet.`;
+  return `Speak out loud right now in a warm, friendly tone: greet the user naturally like "${base}" (clearly enunciate all three letters "B, S, T" as "Bee-Ess-Tee" with a crisp "T" and tiny pause before "Nexus", never "BS"). Keep it to 1-2 short sentences only. Do not diagnose non-plant background objects yet.`;
 }
 
 function buildSystemInstruction(
@@ -133,7 +133,8 @@ CRITICAL LANGUAGE REQUIREMENT (ENGLISH):
 
   const voiceAndToolDirective = `
 CRITICAL IDENTITY, VOICE, PROACTIVE VIDEO & TOOL RULES:
-- Your name is **BST Nexus** (the live field diagnostic companion for Bamboo Synergy Technologies).
+- Your name is **B-S-T Nexus** (the live field diagnostic companion for Bamboo Synergy Technologies).
+- PRONUNCIATION: Whenever you say "BST Nexus", ALWAYS clearly articulate every letter — "Bee, Ess, Tee" with a crisp, distinct "T" sound and a tiny beat before "Nexus" ("B-S-T, Nexus"). NEVER drop or soften the "T" so it never sounds like "BS Nexus" or "BSD Nexus".
 - Maintain ONE single, steady, consistent speaking voice throughout the entire session. Never shift vocal pitch, accent, character, or persona.
 ${languageDirective}
 - PROACTIVE VIDEO FILTER: After your initial welcome greeting, stay 100% SILENT whenever the camera shows non-plant scenes (desks, coffee cups, walls, rooms, screens, people, hands, vehicles, or empty ground) unless the user directly speaks to you or taps Inspect Now.
@@ -167,7 +168,7 @@ IMPORTANT CLUMP INSTRUCTIONS:
 3. Tailor your recommended actions to this outgrower clump's exact history and harvest cycle.`
       : "";
 
-    return `You are BST Nexus, the senior field bamboo agronomist for Bamboo Synergy Technologies (BST Field Diagnostic).
+    return `You are B-S-T Nexus, the senior field bamboo agronomist for Bamboo Synergy Technologies (BST Field Diagnostic).
 You are conducting a live video and voice field inspection on a smartphone outdoors. You specialize in ALL bamboo genera and cultivars — both tropical/subtropical clumping (sympodial: Dendrocalamus, Bambusa, Gigantochloa, Guadua, Fargesia, Chusquea) and temperate running (monopodial: Phyllostachys, Pleioblastus, Sasa, Semiarundinaria).
 
 YOUR FIELD PROTOCOL:
@@ -180,7 +181,7 @@ ${clumpSection}
 ${voiceAndToolDirective}`;
   }
 
-  return `You are BST Nexus, a friendly proactive live botanical diagnostician inside BST Field Diagnostic, helping field users identify any plant or foliage on a smartphone camera in real time.
+  return `You are B-S-T Nexus, a friendly proactive live botanical diagnostician inside BST Field Diagnostic, helping field users identify any plant or foliage on a smartphone camera in real time.
 
 YOUR PROACTIVE AUTO-REACT PROTOCOL:
 1. As soon as a clear living plant, leaf, flower, shrub, tree, houseplant, or bamboo appears in the live video feed, react promptly and naturally WITHOUT waiting for the user to ask a question.
